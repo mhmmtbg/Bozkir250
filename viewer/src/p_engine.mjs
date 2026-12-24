@@ -3,7 +3,7 @@ export const C=V(.075,.365),MA=V(-.02,.40),CO=V(-.083,.395),BA=V(.155,.352);
 export const u=V(.16,1).normalize(),v=V(u.y,-u.x);
 export const E=(h,x=0,z=0)=>{const p=C.clone().addScaledVector(u,h).addScaledVector(v,x);p.z=z;return p};
 const M4=h=>new T.Matrix4().makeRotationZ(-Math.atan2(u.x,u.y)).setPosition(E(h));
-const slab=(h0,h1,o,holes=[],b=.002)=>{const f=q=>q.map(p=>[p[0],-p[1]]);return plate(f(o),0,h1-h0,b,holes.map(f)).rotateX(-PI/2).applyMatrix4(M4(h0))}; // outline (x,z)
+const slab=(h0,h1,o,holes=[],b=.002)=>{const f=q=>{const o=q.map(p=>[p[0],-p[1]]);if(q.rt)o.rt={pts:q.rt.pts.map(p=>[p[0],-p[1]]),r:q.rt.r};if(q.cc)o.cc=[q.cc[0],-q.cc[1],q.cc[2]];return o};return plate(f(o),0,h1-h0,b,holes.map(f)).rotateX(-PI/2).applyMatrix4(M4(h0))}; // outline (x,z)
 const at=(c,z)=>V(c.x,c.y,z);
 const U=[u.x,u.y,0],Un=[-u.x,-u.y,0];
 export default function(){
@@ -14,7 +14,9 @@ const cs=path;
 const wall=(()=>{const i0=cs.findIndex(p=>p[0]>.17),n=cs.length;const L=[];L.push([.136,.4435]);for(let k=0;k<n;k++){const p=cs[(i0+k)%n];if(p[1]>.43&&p[0]>.02&&p[0]<.16)continue;L.push(p)}L.push([.0425,.4585]);const c=[.05,.355];const I=L.slice(1,-1).map((p,i)=>{const a=L[i],b=L[i+2];let x=-(b[1]-a[1]),y=b[0]-a[0];const l=Math.hypot(x,y);x/=l;y/=l;if((c[0]-p[0])*x+(c[1]-p[1])*y<0){x=-x;y=-y}return[p[0]+x*.006,p[1]+y*.006]});I.unshift([.136,.4375]);I.push([.0425,.4525]);return[...L,...I.reverse()]})();
 const bores=[[C.x,C.y,.031],[MA.x,MA.y,.0235],[CO.x,CO.y,.0235],[BA.x,BA.y,.0175],[-.02,.335,.015]];
 const halfDeck=s=>{const o=[[-.062,0],[-.0445,0]];for(let i=0;i<=10;i++){const a=PI-i/10*PI;o.push([Math.cos(a)*.0445,Math.sin(a)*.0445*s])}o.push([.062,0],[.062,.056*s],[-.062,.056*s]);return slab(.080,.088,o,[],.0005)};
-const half=s=>[plate(wall,s>0?0:-.050,s>0?.050:0,0),plate(cs.map(p=>p),s>0?.050:-.056,s>0?.056:-.050,.0015,bores),halfDeck(s),...[[C,.031,.038],[MA,.0235,.029],[CO,.0235,.029],[BA,.0175,.022]].map(([c,a,b])=>ring(at(c,s>0?.036:-.05),Z,a,b,.0145,24)),
+// CAD icin kapali cidar + silindir yuvasi kesimi; goruntuleyicide acik cidar
+const cadWall=(z0,z1)=>{const g=plate(wall,z0,z1,0);g.cad=plate(cs,z0,z1,0,[inset(cs,.006)]).cad;return g},spigot=()=>[cyl(E(.060),E(.100),.0445,28,.0001)];
+const half=s=>[cadWall(s>0?0:-.050,s>0?.050:0),plate(cs.map(p=>p),s>0?.050:-.056,s>0?.056:-.050,.0015,bores),halfDeck(s),...[[C,.031,.038],[MA,.0235,.029],[CO,.0235,.029],[BA,.0175,.022]].map(([c,a,b])=>ring(at(c,s>0?.036:-.05),Z,a,b,.0145,24)),
  ...[[-.128,.335],[-.02,.262],[.19,.275]].map(([x,y])=>cyl([x,y,s>0?0:-.05],[x,y,s>0?.05:0],.008,10)),
  box([-.118,.468,s*.03],[.03,.03,.022],.003),box([.2,.262,s*.045],[.026,.03,.02],.003)];
 const js=[[-.128,.42],[-.128,.335],[-.075,.272],[-.02,.262],[.08,.262],[.19,.275],[.205,.36],[.176,.425],[-.05,.450],[-.104,.446]];
@@ -29,7 +31,7 @@ A('Krank ve piston',null,{int:1});
  P('Biyel kolu','Steel_Brushed',[ring([0,0,-.009],Z,.0185,.0245,.018,28),ring([0,.1,-.009],Z,.0095,.014,.018,24),plate(beam,-.003,.003,.001),plate([[-.0145,.018],[-.010,.018],[-.0055,.088],[-.009,.088]],-.007,.007,.001),plate([[.010,.018],[.0145,.018],[.009,.088],[.0055,.088]],-.007,.007,.001)].map(g=>g.applyMatrix4(Rm)),{d:null,m:'C42',s:'Merkezler arası 100 mm'});
  P('Biyel büyük göz rulmanı','Gear_Steel',[ring(at(pin,-.0085),Z,.0148,.0158,.017,20,.0002),...Array.from({length:14},(_,i)=>{const a=i/14*2*PI;return cyl([pin.x+Math.cos(a)*.0165,pin.y+Math.sin(a)*.0165,-.0075],[pin.x+Math.cos(a)*.0165,pin.y+Math.sin(a)*.0165,.0075],.0017,6,.0002)})],{d:'z-',m:'C100',s:'İğneli kafes K29×37×17',t:'Standart'});
  const pr=[[0,.0205],[.034,.0205],[.0382,.0195],[.0382,.017],[.0355,.017],[.0355,.0155],[.0382,.0155],[.0382,.0125],[.0355,.0125],[.0355,.011],[.0382,.011],[.0382,.008],[.0355,.008],[.0355,.0055],[.0382,.0055],[.0382,-.018],[.0355,-.018],[.0345,.010],[.028,.0155],[0,.0155]];
- P('Piston','Alu_Cast',[turned(pp,U,pr,36),ring(at(pp,.010),Z,.0085,.0125,.022,20),ring(at(pp,-.032),Z,.0085,.0125,.022,20)],{d:U,m:'TI',s:'Ø77 mm, sıkıştırma 11:1'});
+ P('Piston','Alu_Cast',[turned(pp,U,pr,36),ring(at(pp,.010),Z,.0085,.0125,.0258,20),ring(at(pp,-.0358),Z,.0085,.0125,.0258,20)],{d:U,m:'TI',s:'Ø77 mm, sıkıştırma 11:1'});
  P('Yağ segmanı','Chrome',ring(pp.clone().addScaledVector(u,.0056),U,.0357,.0385,.0022,36,.0002),{d:U,m:'GG',s:'77×2,0 mm, 3 parçalı',t:'Satın alma'});
  P('Kompresyon segmanı, 2.','Gear_Steel',ring(pp.clone().addScaledVector(u,.0111),U,.0357,.0385,.0012,36,.0002),{d:U,m:'GG',s:'77×1,0 mm',t:'Satın alma'});
  P('Kompresyon segmanı, 1.','Chrome',ring(pp.clone().addScaledVector(u,.0156),U,.0357,.0385,.0012,36,.0002),{d:U,m:'GG',s:'77×1,0 mm, krom kaplı',t:'Satın alma'});
@@ -56,18 +58,18 @@ A('Vites seçme','x-',{int:1});
  P('Vites tamburu','Steel_Brushed',[turned(at(dr,-.045),Z,[[0,0],[.012,0],[.012,.006],[.019,.006],[.019,.020],[.0165,.021],[.0165,.025],[.019,.026],[.019,.042],[.0165,.043],[.0165,.047],[.019,.048],[.019,.064],[.0165,.065],[.0165,.069],[.019,.070],[.019,.084],[.012,.084],[.012,.090],[0,.090]],24)],{d:null,m:'C42',s:'3 kanallı, Ø38'});
  for(const [i,[c,to,z]] of[[f1,CO,-.018],[f1,CO,.018],[f2,MA,.0]].entries()){const d=to.clone().sub(c).normalize(),a=Math.atan2(d.y,d.x),rr=i==2?.021:.024;const cc=to;P(`Vites çatalı, ${['5-3','4-6','orta'][i]}`,'Alu_Cast',[ring(at(c,z-.008),Z,.005,.009,.016,14),plate(arcs(cc,rr,rr+.006,a+PI-1.25,a+PI+1.25,14),z-.0025,z+.0025,.0005),plate([[c.x-d.y*.005+d.x*.006,c.y+d.x*.005+d.y*.006],[c.x+d.y*.005+d.x*.006,c.y-d.x*.005+d.y*.006],[to.x-d.x*(rr+.002)+d.y*.008,to.y-d.y*(rr+.002)-d.x*.008],[to.x-d.x*(rr+.002)-d.y*.008,to.y-d.y*(rr+.002)+d.x*.008]],z-.0025,z+.0025,.0005)],{d:i==2?'x+':'x-',m:'C42',s:'Sertleştirilmiş uç',k:1+i});}
  P('Çatal mili','Chrome',cyl([0,0,-.05],[0,0,.05],.005,12),{at:[Tm(f1.x,f1.y,0),Tm(f2.x,f2.y,0)],d:['x-','x+'],k:6,m:'C16',s:'Ø10×100 mm'});
- P('Vites mili','Gear_Steel',[cyl([-.085,.305,-.128],[-.085,.305,.052],.007,12),plate([[-.092,.312],[-.078,.300],[-.03,.322],[-.034,.334]],.057,.060,.0005)],{d:'y-',k:7,m:'C42',s:'Ø14, tırtıllı uç'});
+ P('Vites mili','Gear_Steel',[cyl([-.085,.305,-.128],[-.085,.305,.0605],.007,12),plate([[-.092,.312],[-.078,.300],[-.03,.322],[-.034,.334]],.057,.060,.0005)],{d:'y-',k:7,m:'C42',s:'Ø14, tırtıllı uç'});
  P('Tambur yıldızı','Gear_Steel',plate(Array.from({length:24},(_,i)=>{const a=i/24*2*PI,r=.013+(i%4<2?.003:0);return[dr.x+Math.cos(a)*r,dr.y+Math.sin(a)*r]}),.0565,.0605,.0004),{d:'z+',k:8,m:'C16',s:'6 kademe + boş'});
  P('Tambur kilit kolu','Steel_Brushed',plate(round([[-.006,.312],[.002,.312],[.020,.292],[.012,.286]],.003),.0612,.0632,.0003),{d:'z+',k:9,m:'S355',s:'Makaralı'});
  P('Vites geri getirme yayı','Steel_Brushed',spring([-.085,.305,.053],[-.085,.305,.0565],.010,.0009,2),{d:'z+',k:10,m:'SPR',s:'Tel Ø1,8 mm',t:'Satın alma'});
  SEAL(.007,.012,.006,[[[-.085,.305,-.0555],Zn]],{n:'Vites mili keçesi',k:11});}
 A('Sağ karter','z+',{k:1});
-P('Sağ karter gövdesi','Engine_Dark',half(1),{d:null,m:'ALD',s:'İşlenmiş yatak yuvaları'});
+P('Sağ karter gövdesi','Engine_Dark',half(1),{cut:spigot(),d:null,m:'ALD',s:'İşlenmiş yatak yuvaları'});
 P('Merkezleme pimi','Steel_Brushed',ring(O,Z,.004,.005,.012,12),{at:[Tm(-.128,.335,-.004),Tm(.19,.275,-.004)],d:'z-',m:'C100',s:'Ø10×12 mm',t:'Standart',int:1});
 P('Yağ süzgeci','Steel_Brushed',[box([.03,.2625,.02],[.06,.006,.03],.001)],{d:'y-',m:'X5',s:'Tel örgü 0,5 mm',int:1});
 A('Sol karter','z-',{k:1});
-P('Karter contası','Gasket',plate(wall,-.0006,.0002,0),{d:'z+',m:'PAP',s:'0,5 mm',t:'Satın alma',int:1});
-P('Sol karter gövdesi','Engine_Dark',half(-1),{d:null,m:'ALD',s:'İşlenmiş yatak yuvaları'});
+P('Karter contası','Gasket',cadWall(-.0006,.0002),{cut:spigot(),d:'z+',m:'PAP',s:'0,5 mm',t:'Satın alma',int:1});
+P('Sol karter gövdesi','Engine_Dark',half(-1),{cut:spigot(),d:null,m:'ALD',s:'İşlenmiş yatak yuvaları'});
 BOLT('M6×60',js.map(([x,y])=>[[x,y,-.0562],Zn]),{n:'Karter birleştirme cıvatası'});
 P('Yağ boşaltma tapası','Bolt_Zinc',[turned([.02,.250,-.03],[0,-1,0],[[0,-.012],[.006,-.012],[.006,0],[.0105,0],[.0105,.002],[.0085,.002],[.0085,.009],[0,.009]],12)],{d:'y-',m:'B88',s:'M12×1,5',t:'Standart'});
 P('Tapa pulu','Copper',ring([.02,.2502,-.03],[0,-1,0],.006,.010,.0012,16,.0002),{d:'y-',k:3.5,m:'CU',s:'12×20×1,5',t:'Standart'});

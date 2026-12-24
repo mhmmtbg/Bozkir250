@@ -13,7 +13,7 @@ export const onDir=(p,dir)=>new T.Matrix4().compose(v3(p),new T.Quaternion().set
 const D={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
 export const dir=d=>d==null?null:typeof d==='string'?V(...D[d[0]]).multiplyScalar(d[1]==='-'?-1:1):v3(d).normalize();
 // o: d yon(ler), at ornek matrisleri, m malzeme, s olcu, t tedarik, w et kalinligi, kg, k katman
-export function P(name,mat,g,o={}){const p={name,mat,g:Array.isArray(g)?g.flat():[g],at:o.at||[new T.Matrix4()],d:o.d,k:o.k??sub.parts.length,m:o.m||'S235',s:o.s||'',t:o.t||'İmalat',w:o.w,kg:o.kg,key:o.key,int:o.int??sub.int,sys,sub};
+export function P(name,mat,g,o={}){const p={name,mat,g:Array.isArray(g)?g.flat():[g],at:o.at||[new T.Matrix4()],d:o.d,k:o.k??sub.parts.length,m:o.m||'S235',s:o.s||'',t:o.t||'İmalat',w:o.w,kg:o.kg,key:o.key,cut:o.cut,int:o.int??sub.int,sys,sub};
  p.dirs=p.at.map((_,i)=>dir(typeof o.d==='function'?o.d(i):Array.isArray(o.d)&&(typeof o.d[0]!=='number')?o.d[i]:o.d));sub.parts.push(p);parts.push(p);return p;}
 const flip=d=>typeof d==='string'?(d[0]==='z'?'z'+(d[1]==='-'?'+':'-'):d):d?[d[0],d[1],-d[2]]:d;
 export function LR(name,mat,g,o={}){g=Array.isArray(g)?g.flat():[g];const k=o.k??sub.parts.length;P(name+' (sağ)',mat,g,{...o,k});P(name+' (sol)',mat,g.map(mirror),{...o,k,d:flip(o.d)});}

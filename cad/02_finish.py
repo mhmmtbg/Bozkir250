@@ -1,0 +1,157 @@
+"""Ham govdelere delik, yatak yuvasi ve gecis bosluklarini isler; ozellik listesini yazar."""
+import json,os,sys,re,time
+import numpy as np
+from solid import *
+from solid import tube as mktube
+from clash import tess,man
+from OCP.BRepTools import BRepTools
+from multiprocessing import Pool
+import manifold3d as m3
+W='work/';PT=json.load(open(W+'parts.json'));IX={p['no']:i for i,p in enumerate(PT)};ST=os.environ.get('SRC','raw')
+CLR={3.5:4.0,5:5.5,6:6.6,8:9.0,10:11.0,12:13.5,14:15.5,16:17.5,18:20.0,3:3.4};TAP={3:2.5,5:4.2,6:5.0,8:6.8,10:8.5,12:10.2,16:14.0,18:15.5}
+SOFT={'PP','ABS','PA','PC','PE','PU','NR','EPDM','NBR','PAP','FKM','ROC','GRA','PTFE'}
+def load(no,d=ST):
+    s=TopoDS_Shape();BRepTools.Read_s(s,f'{W}{d}/{no}.brep',BRep_Builder());return s
+def A34(a):
+    A=np.array(a).reshape(4,4).T[:3].copy();A[:,3]*=1000;return A
+def rank(p):
+    k=(p['key'] or '')[:1]
+    if k in('b','n'):return 0
+    if k in('r','s','c') or p['t']=='Standart':return 1
+    if p['m']=='PU' or p['no']=='401-01':return 9
+    if p['t']=='İmalat' and all(o['op']=='rev' for o in p['g']) and len(p['g'])<=2 and p['m'] not in SOFT and p['m']!='ALD':return 2
+    if p['t']=='Satın alma':return 3
+    return 7 if p['m'] in SOFT else 5
+def meshes(i):
+    p=PT[i];r=None
+    try:
+        for s in solids(load(p['no'])):
+            v,f=tess(s,.3);x=man(v,f)
+            if x is not None:r=x if r is None else r+x
+        if r is None:return i,None
+        m=r.to_mesh();return i,(np.array(m.vert_properties)[:,:3],np.array(m.tri_verts))
+    except Exception as e:return i,None
+def tr(s,M):
+    t=gp_Trsf();t.SetValues(*M.ravel());return BRepBuilderAPI_Transform(s,t,True).Shape()
+def cylinder(p,d,r,h):return BRepPrimAPI_MakeCylinder(gp_Ax2(P(p),gp_Dir(*[float(x) for x in d])),float(r),float(h)).Shape()
+def inv(M):
+    R=M[:,:3].T;return np.hstack([R,(-R@M[:,3])[:,None]])
+def mul(A,B):return np.hstack([A[:,:3]@B[:,:3],(A[:,:3]@B[:,3]+A[:,3])[:,None]])
+def spec(p):
+    m=re.search(r'b?M([\d.]+)×(\d+)',p['key'] or p['s']);return float(m[1]),float(m[2])
+def work(a):
+    i,gs=a;h=PT[i];s=load(h['no']);v0=vol(s);feat=[];log=[];Hi=inv(A34(h['at'][0]));skin=h['w']*1000
+    for qi,(g,j,v,mode) in enumerate(gs):
+        open(f'{W}prog/{i}','w').write(str(qi))
+        p=PT[g];M=mul(Hi,A34(p['at'][j]));k=(p['key'] or '')[:1];q=None
+        try:
+            if k=='b':
+                d,L=spec(p);o=M[:,3];ax=-M[:,1]
+                if mode=='tap':q=[cylinder(o,ax,TAP[d]/2,L+max(2,.4*d))];feat.append(dict(t='tap',d=d,p=o.tolist(),a=ax.tolist(),L=L))
+                else:q=[cylinder(o-ax*.01,ax,CLR[d]/2,L+1)];feat.append(dict(t='hole',d=CLR[d],m=d,p=o.tolist(),a=ax.tolist()))
+                if mode=='cb' or mode=='tapcb':q.append(cylinder(o,-ax,1.15*d+.3,d*1.1+30 if False else d*1.1));feat.append(dict(t='cb',d=2.3*d+.6,p=o.tolist(),a=ax.tolist()))
+            elif k=='n':
+                d=float(re.match(r'n([\d.]+)',p['key'])[1]);o=M[:,3];ax=M[:,1];q=[cylinder(o,ax,1.15*d+.3,d*.95)]
+            elif mode=='tube':
+                n={};q=[]
+                for o in p['g']:
+                    if o['op']!='tube':continue
+                    c=(5 if h['no']=='401-01' else 1.5)/1000;oo={**o,'r':[x+c for x in o['r']] if isinstance(o['r'],list) else o['r']+c}
+                    q.append(tr(trsf(mktube(oo,n,0),o['M']),M))
+            else:
+                q=[tr(load(p['no']),M)]
+                if k in('r','s') or rank(p)<=2:
+                    feat.append(dict(t='fit',g=p['no'],n=p['n'],s=p['s'],k=k,p=M[:,3].tolist()))
+            r=s
+            for t in q:
+                c=BRepAlgoAPI_Cut(r,t).Shape()
+                if not valid(c):
+                    f=ShapeFix_Shape(c);f.Perform();c=f.Shape()
+                if valid(c) and vol(c)>v0*.3:r=c
+                else:log.append((p['no'],p['n'],'kesilemedi'))
+            s=r
+        except Exception as e:log.append((p['no'],p['n'],repr(e)[:60]))
+    B=solids(s);
+    if len(B)>1:
+        vs=[vol(b) for b in B];mx=max(vs);keep=[b for b,x in zip(B,vs) if x>.04*mx]
+        if len(keep)<len(B):s=keep[0] if len(keep)==1 else compound(keep)
+    BRepTools.Write_s(s,f'{W}cad/{h["no"]}.brep');return i,feat,log,len(solids(s)),vol(s)/v0
+def child(a,q):q.put(work(a))
+def guarded(a):
+    """her parca ayri surecte; takilan kesim atlanir"""
+    import multiprocessing as mp
+    i,gs=a;gs=list(gs);skip=[]
+    while True:
+        q=mp.get_context('fork').Queue();p=mp.get_context('fork').Process(target=child,args=((i,gs),q));p.start();lim=60+12*len(gs)
+        try:r=q.get(timeout=min(lim,240));p.join();return (*r[:2],r[2]+skip,*r[3:])
+        except Exception:
+            p.kill();p.join();k=int(open(f'{W}prog/{i}').read()) if os.path.exists(f'{W}prog/{i}') else 0
+            if not gs:
+                import shutil;shutil.copy(f'{W}{ST}/{PT[i]["no"]}.brep',f'{W}cad/{PT[i]["no"]}.brep');return i,[],skip+['ham birakildi'],1,1.
+            g=gs.pop(min(k,len(gs)-1));skip.append((PT[g[0]]['no'],PT[g[0]]['n'],'takildi'))
+def clashes(ms):
+    M=[]
+    for i,p in enumerate(PT):
+        if ms[i] is None:continue
+        x=m3.Manifold(m3.Mesh(ms[i][0].astype(np.float32),ms[i][1].astype(np.uint32)))
+        for j,a in enumerate(p['at']):
+            y=x.transform(A34(a));b=y.bounding_box();M.append((i,j,y,np.array(b[:3]),np.array(b[3:]),x.volume()))
+    lo=np.array([m[3] for m in M]);hi=np.array([m[4] for m in M]);R=[]
+    for a in range(len(M)):
+        k=np.where((lo[a+1:]<hi[a]-.02).all(1)&(hi[a+1:]>lo[a]+.02).all(1))[0]+a+1
+        for b in k:
+            if M[a][0]==M[b][0]:continue
+            if M[a][1]>0 and M[b][1]>0 and PT[M[a][0]]['key'] is None and PT[M[b][0]]['key'] is None and (M[a][1]!=M[b][1]):continue
+            v=(M[a][2]^M[b][2]).volume()
+            if v>3:R.append((M[a][0],M[a][1],M[b][0],M[b][1],float(v),float(min(M[a][5],M[b][5]))))
+    return R
+WELD={'101','102','701w'}
+def main():
+    os.makedirs(W+'cad',exist_ok=True);t=time.time()
+    with Pool(2,maxtasksperchild=60) as Q:ms=dict(Q.map(meshes,range(len(PT)),chunksize=6))
+    print('ag yok',[PT[i]['n'] for i in ms if ms[i] is None],round(time.time()-t));R=clashes(ms);print('ham cakisma ornegi',len(R),round(time.time()-t))
+    J={i:[] for i in range(len(PT))};shank={}
+    for a,ja,b,jb,v,mn in R:
+        pa,pb=PT[a],PT[b];ra,rb=rank(pa),rank(pb)
+        if pa['no'][:3]==pb['no'][:3] and pa['no'][:3] in WELD:continue
+        va,vb=[np.ptp(ms[q][0],0).prod() for q in(a,b)]
+        if ra>rb or (ra==rb and va>=vb):h,jh,g,jg=a,ja,b,jb
+        else:h,jh,g,jg=b,jb,a,ja
+        if PT[h]['t']!='İmalat' or jh!=0:
+            if PT[h]['t']=='İmalat' and jh!=0:continue
+            continue
+        k=(PT[g]['key'] or '')[:1];mode='ex'
+        if k=='b':shank.setdefault((g,jg),[]).append(h)
+        elif k!='n' and PT[g]['g'] and all(o['op']=='tube' for o in PT[g]['g']) and not PT[g]['key']:mode='tube'
+        J[h].append([g,jg,v,mode])
+    # civata: uca en yakin ana parca disli, digerleri gecis
+    NUTS=[(A34(a)[:,3]) for p in PT if (p['key'] or '')[:1]=='n' for a in p['at']]
+    for (g,j),hs in shank.items():
+        M=A34(PT[g]['at'][j]);o,ax=M[:,3],-M[:,1];d,L=spec(PT[g]);dep={}
+        nut=any(np.linalg.norm(np.cross(n-o,ax))<1.5 and (n-o)@ax>2 for n in NUTS)
+        for h in hs:
+            x=m3.Manifold(m3.Mesh(ms[h][0].astype(np.float32),ms[h][1].astype(np.uint32)))
+            best=0
+            for a in PT[h]['at'][:1]:
+                A=A34(a);v=ms[h][0]@A[:,:3].T+A[:,3];w=v-o;t_=w@ax;r=np.linalg.norm(w-np.outer(t_,ax),axis=1);best=float(((x.transform(A))^m3.Manifold.cylinder(1,d*.4,d*.4,16).transform(tip(o,ax,L))).volume())
+            dep[h]=best
+        last=max(dep,key=dep.get) if dep else None
+        for h in hs:
+            tap=h==last and not nut and dep[h]>1 and PT[h]['m'] not in SOFT
+            for q in J[h]:
+                if q[0]==g and q[1]==j:q[3]='tap' if tap else 'hole'
+    json.dump(J,open(W+'jobs.json','w'));T=[(i,sorted(J[i],key=lambda q:(q[3] in('tap','hole'),))) for i in J if PT[i]['t']=='İmalat']
+    print('kesim isi',sum(len(q[1]) for q in T));F={}
+    from concurrent.futures import ThreadPoolExecutor
+    os.makedirs(W+'prog',exist_ok=True)
+    with ThreadPoolExecutor(2) as Q:
+        for i,feat,log,n,ra in Q.map(guarded,T):
+            F[PT[i]['no']]=feat
+            if log or n>1 or ra<.75:print(PT[i]['no'],PT[i]['n'],'govde',n,'oran',round(ra,2),log[:6])
+    import shutil
+    for p in PT:
+        if p['t']!='İmalat':shutil.copy(f'{W}raw/{p["no"]}.brep',f'{W}cad/{p["no"]}.brep')
+    json.dump(F,open(W+'features.json','w'),ensure_ascii=False);print('sure',round(time.time()-t))
+def tip(o,ax,L):
+    d,x=frame_from(ax);y=np.cross(d,x);return np.column_stack([x,y,d,o+ax*(L-1.2)])
+if __name__=='__main__':main()

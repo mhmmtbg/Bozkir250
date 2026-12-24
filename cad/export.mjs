@@ -1,0 +1,5 @@
+import {parts,systems,BM,mass,T} from '../viewer/src/core.mjs';import engine from '../viewer/src/p_engine.mjs';import {frame,front,rear} from '../viewer/src/p_chassis.mjs';import {exhaust,fuel,cooling,bodywork,electric} from '../viewer/src/p_body.mjs';import fs from 'fs';
+frame();engine();exhaust();fuel();cooling();front();rear();bodywork();electric();
+systems.forEach((s,i)=>{s.subs.forEach((a,j)=>{a.no=`${(i+1)*100+(j+1)}`;a.parts.forEach((p,k)=>{p.no=`${a.no}-${String(k+1).padStart(2,'0')}`})})});
+const cnt={},op=g=>{let c=g.cad;if(c)c={...c,M:c.M.elements};else{const s=g.src||g;c={op:'prim',type:s.type,par:s.parameters||null,M:(g.preM||new T.Matrix4()).elements}}cnt[c.op]=(cnt[c.op]||0)+1;return c};const out=parts.map(p=>({no:p.no,n:p.name,sys:p.sys.name,sub:p.sub.name,m:p.m,mt:BM[p.m][0],rho:BM[p.m][1],s:p.s,t:p.t,w:p.w||0,kgo:p.kg??null,kg:mass(p),key:p.key||null,at:p.at.map(m=>m.elements),g:p.g.map(op),c:(p.cut||[]).map(op)}));
+console.log(cnt,parts.length);const t={};parts.forEach(p=>t[p.t]=(t[p.t]||0)+1);console.log(t);fs.writeFileSync('work/parts.json',JSON.stringify(out));

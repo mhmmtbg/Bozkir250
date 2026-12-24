@@ -1,6 +1,7 @@
 import {T,V,PI,lerp,S,A,P,LR,BOLT,NUT,CLAMPS,Tm,onDir,ring,spring,gear,rect,turned,cyl,plate,round,circ,box,body,tube,loft,fender,panel,mirror,stations,O,Z,Zn,Y} from './core.mjs';
 import {E,u,v,C} from './p_engine.mjs';
 import {F,ax,pf} from './p_chassis.mjs';
+import PCB from './dash_pcb.mjs';
 const side=(p,n=[0,0,1])=>[[p,n],[[p[0],p[1],-p[2]],[n[0],n[1],-n[2]]]];
 export function exhaust(){
 S('Egzoz','z+',0);const a=V(-.31,.567,.152),b=V(-.86,.742,.166),d=b.clone().sub(a),L=d.length();d.normalize();const at=t=>a.clone().addScaledVector(d,t),up=V(0,1,0).addScaledVector(d,-d.y).normalize(),sd=d.clone().cross(up).multiplyScalar(-1);if(sd.z<0)sd.negate();
@@ -144,9 +145,6 @@ A('Far ve ön gösterge','x+');
  P('Far camı','Lens_Clear',turned(O,Y,[[r,0],[r*.8,.005],[r*.4,.008],[0,.009],[0,.007],[r*.4,.006],[r*.8,.003],[r-.002,-.001],[r,0]],26),{...X(0,.024),m:'PC',s:'Çizilmeye dayanıklı'});
  P('Far soğutucusu','Alu_Cast',Array.from({length:5},(_,i)=>box([0,-.010,-.020+i*.010],[.046,.018,.002],.0003)),{at:pp.map(p=>onDir(p,N)),d:N.clone().negate(),m:'A60',s:'5 kanatlı'});
  LR('Maske askısı','Plastic_Black',box([.445,.95,.085],[.10,.02,.012],.003,[0,.15,-.3]),{d:[-.3,0,1],m:'EPDM',s:'Çatal bantlı'});
- P('Gösterge paneli','Plastic_Black',[box([F(.80,-.03).x+.055,F(.80).y+.100-.0,0],[.022,.062,.135],.006,[0,0,.75])],{d:'y+',k:20,m:'ABS',s:'135×62 mm, IP67',t:'Satın alma',kg:.21});
- P('Gösterge ekranı','Screen',box([F(.80,-.03).x+.0465,F(.80).y+.1085,0],[.004,.046,.112],.001,[0,0,.75]),{d:'y+',k:21,m:'PC',s:'TFT/LCD',t:'Satın alma'});
- P('Gösterge ayağı','Plastic_Black',box([F(.80,-.03).x+.068,F(.80).y+.062,0],[.03,.08,.05],.004),{d:'y-',k:22,m:'PA',s:'Titreşim takozlu'});
  P('Kontak anahtarı','Steel_Brushed',[cyl(F(.752,.035),F(.775,.035),.0155,18),box(F(.783,.035).toArray(),[.003,.02,.012],.0005)],{d:'y+',k:23,m:'ZN',s:'Gidon kilitli',t:'Satın alma'});
  P('Korna','Engine_Dark',[cyl([.375,.735,-.02],[.395,.725,-.02],.034,22,.004),cyl([.36,.742,-.02],[.375,.735,-.02],.014,14)],{d:'x-',k:24,m:'ELK',s:'12 V, 105 dB',t:'Satın alma',kg:.18});}
 const sb=()=>body([[-.045,-.008,.008,.006,2],[-.02,-.018,.018,.013,2.4],[.015,-.02,.02,.015,2.4],[.028,-.016,.016,.013,2.4]],6,12),sl=()=>body([[.028,-.016,.016,.013,2.4],[.036,-.013,.013,.010,2.4],[.04,-.006,.006,.005,2]],4,12);
@@ -171,4 +169,34 @@ P('Flaşör rölesi','Plastic_Black',box([-.52,.812,.040],[.022,.026,.022],.002)
 P('Devrilme sensörü','Plastic_Black',box([-.645,.850,0],[.028,.014,.028],.002),{d:'x-',m:'ELK',s:'65° kesme',t:'Satın alma',kg:.03});
 P('Ana kablo tesisatı','Rubber',[tube([[.47,.95,-.03],[.40,.93,-.045],[.30,.85,-.055],[.18,.785,-.066],[.04,.735,-.072],[-.09,.70,-.070],[-.20,.80,-.055],[-.35,.822,-.045],[-.50,.835,-.035],[-.70,.85,-.025],[-.90,.862,-.015]],.0065,50,7),tube([[.04,.735,-.072],[.03,.66,-.082],[.035,.56,-.084],[.03,.48,-.085]],.0045,14,6),tube([[.18,.785,-.066],[.22,.76,-.03],[.29,.745,0]],.004,8,6)],{d:'z-',m:'ELK',s:'Bantlı, su geçirmez soketli',kg:1.15,t:'Satın alma'});
 P('Akü kablosu','Copper',tube([[-.405,.840,.028],[-.385,.835,.05],[-.37,.80,.064],[-.25,.70,.074],[-.12,.56,.076],[-.06,.515,.052]],.0045,24,6),{d:'z+',m:'CU',s:'16 mm², + ve −',t:'Satın alma'});
+/* gosterge paneli: yerel eksen x sag, y yukari, z surucuye */
+A('Gösterge paneli',null,{k:4});
+{const n=V(-.72,.69,0).normalize(),up=V(n.y,-n.x,0),M=new T.Matrix4().makeBasis(V(0,0,1),up,n).setPosition(.345,1.150,0),L=g=>g.applyMatrix4(M),pt=(x,y,z)=>V(x,y,z).applyMatrix4(M),nd=n.toArray(),nb=n.clone().negate().toArray(),dn=up.clone().negate().toArray();
+ const bx=(x,y,z,a,b,c,e=.0002)=>L(box([x,y,z],[a,b,c],e)),rr=(w,h,r)=>rect(-w/2,-h/2,w/2,h/2,r),mh=[[59,34],[-59,34],[21,-34],[-59,-34]].map(([x,y])=>[x/1000,y/1000]),ch=[[-.0625,-.0365],[.0625,-.0365],[-.0625,.0365],[.0625,.0365]];
+ P('Gösterge arka gövdesi','Plastic_Black',[L(plate(rr(.138,.086,.010),-.0290,-.0092,0,[rr(.1332,.0812,.0076)])),L(plate(rr(.138,.086,.010),-.0310,-.0288,.001)),...ch.map(([x,y])=>L(cyl([x,y,-.0290],[x,y,-.0092],.0040,12,.0002))),...mh.map(([x,y])=>L(cyl([x,y,-.0290],[x,y,-.0226],.0036,12,.0002)))],{d:null,m:'ABS',s:'PC/ABS, 138×86×22 mm, IP67',cut:[bx(-.0245,-.043,-.0195,.030,.008,.0085)]});
+ P('Kart mesafe burcu','Copper',mh.map(([x,y])=>L(ring([x,y,-.0227],[0,0,1],.0017,.0030,.0080,10))),{d:nd,k:1,m:'CUZ',s:'M3, 8 mm, preslenmiş, 4 adet set',t:'Standart'});
+ P('Gösterge devre kartı (PCB)','PCB_Green',L(plate(rr(.126,.076,.003),-.0147,-.0131,0,mh.map(([x,y])=>[x,y,.0016]))),{d:nd,k:3,m:'ELK',s:'126×76×1,6 mm, 4 katman, FR-4',kg:.030});
+ const el=(a)=>a.map(([x,y,w,h,t])=>bx(x,y,-.0147-t/2,w,h,t));
+ P('ESP32-S3-WROOM-1-N8R2','Steel_Brushed',el(PCB.esp),{d:nb,k:4,m:'ELK',s:'Wi-Fi/BLE modül, 8 MB flash',t:'Satın alma',kg:.003});
+ P('Kart konnektörleri','Plate_White',el(PCB.kon),{d:nb,k:4.1,m:'ELK',s:'J1 Micro-Fit 16p, J2 FPC 40p, J3 PH 4p',t:'Satın alma',kg:.006});
+ P('Entegre devreler','Plastic_Black',el(PCB.ic),{d:nb,k:4.2,m:'ELK',s:'LMR36510, AP63203, TPS61165, TCAN334G, TCA9534, USBLC6',t:'Satın alma',kg:.001});
+ P('Güç bobinleri','Engine_Dark',el(PCB.bob),{d:nb,k:4.3,m:'ELK',s:'22 µH, 3,9 µH, 10 µH',t:'Satın alma',kg:.001});
+ P('Diyot, TVS ve sigorta','Rim_Black',el(PCB.diy),{d:nb,k:4.4,m:'ELK',s:'SS16, SMBJ33A, SS14, BZT52, 1,1 A PTC',t:'Satın alma',kg:.001});
+ P('Direnç ve kondansatörler','Radiator_Core',el(PCB.pas),{d:nb,k:4.5,m:'ELK',s:'0603–1210, bkz. kart BOM',t:'Satın alma',kg:.001});
+ BOLT('M3×16',mh.map(([x,y])=>[pt(x,y,-.0129),nd]),{n:'Kart vidası',soc:1,k:5});
+ P('TFT ekran modülü','Engine_Dark',L(plate(rr(.1055,.0672,.0008),-.0066,-.0030,.0002)),{d:nd,k:6,m:'ELK',s:'4,3 inç IPS 480×272, 1000 nit, 40 pin RGB',t:'Satın alma',kg:.045});
+ P('Ekran şeridi (FPC)','Fork_Amber',[bx(-.003,.0344,-.0095,.0205,.0004,.0075,.00005),bx(-.003,.0325,-.0129,.0205,.004,.0002,.00004)],{d:up.toArray(),k:6.5,m:'ELK',s:'40 iletken, 0,5 mm adım',t:'Satın alma',kg:.001});
+ P('Ekran aktif alanı','Screen',L(plate(rr(.0950,.0539,0),-.0030,-.0027,0)),{d:nd,k:7,m:'GLS',s:'95,0×53,9 mm',t:'Satın alma',kg:.004});
+ P('Koruyucu cam','Glass_AR',L(plate(rr(.110,.066,.004),-.0026,-.0012,.0001)),{d:nd,k:8,m:'GLS',s:'1,4 mm temperli, AG/AR kaplı',t:'Satın alma',kg:.025});
+ P('Gövde contası','Rubber',L(plate(rr(.1355,.0835,.0088),-.0092,-.0080,0,[rr(.1325,.0805,.0073)])),{d:nd,k:9,m:'EPDM',s:'Silikon, 1,5×1,2 profil',t:'Satın alma'});
+ P('Gösterge ön çerçevesi','Plastic_Black',[L(plate(rr(.138,.086,.010),-.0080,0,.0012,[rr(.1105,.0665,.0042),[.0600,-.0320,.0020]])),L(plate(rr(.1130,.0690,.005),-.0012,0,0,[rr(.097,.0560,.003)]))],{d:nd,k:10,m:'ABS',s:'PC/ABS, mat'});
+ P('Işık sensörü borusu','Lens_Clear',L(cyl([.0600,-.0320,-.0125],[.0600,-.0320,-.0004],.0019,12,.0002)),{d:nd,k:11,m:'PC',s:'Ø3,8×12',t:'Satın alma'});
+ BOLT('M3×20',ch.map(([x,y])=>[pt(x,y,-.0309),nb]),{n:'Gövde vidası',soc:1,k:12});
+ P('Basınç dengeleme membranı','Plate_White',L(cyl([.045,.020,-.0312],[.045,.020,-.0335],.006,14,.0004)),{d:nb,k:13,m:'PTFE',s:'M12 nefeslik, IP67',t:'Satın alma',kg:.003});
+ P('Kablo geçiş lastiği','Rubber',bx(-.0245,-.0435,-.0195,.034,.006,.0125,.0015),{d:dn,k:14,m:'EPDM',s:'16 damar'});
+ P('Gösterge ara kablosu','Rubber',tube([pt(-.0245,-.046,-.0195),pt(-.0245,-.060,-.021),[.355,1.045,-.040],[.385,.985,-.045],[.398,.945,-.045]],.0045,16,8),{d:dn,k:15,m:'ELK',s:'16×0,35 mm², IP67 soketli',t:'Satın alma',kg:.09});
+ P('Titreşim takozu','Rubber',cyl(O,[0,.008,0],.0075,14),{at:[[-.045,-.018],[.045,-.018],[0,.024]].map(([x,y])=>onDir(pt(x,y,-.0310),nb)),d:nb,k:16,m:'NR',s:'M5, Ø15×8, 45 Shore A',t:'Standart'});
+ P('Gösterge braketi','Frame_Paint',[L(plate(rr(.108,.066,.008),-.0412,-.0390,.0004,[[-.045,-.018,.0027],[.045,-.018,.0027],[0,.024,.0027],rr(.05,.022,.004)])),...[.045,-.045].map(z=>loft([[.3085,1.0520],[.3190,1.0760],[.3410,1.1010]].map(([x,y])=>[V(x-.0010,y+.0008,z-.011),V(x-.0010,y+.0008,z+.011),V(x+.0012,y-.0008,z+.011),V(x+.0012,y-.0008,z-.011)])))],{d:nb,k:17,m:'S355',s:'2,2 mm lazer kesim + büküm'});
+ NUT(5,[[-.045,-.018],[.045,-.018],[0,.024]].map(([x,y])=>[pt(x,y,-.0414),nb]),{n:'Takoz somunu',k:18});
+ P('Gösterge düğmeleri','Lens_Amber',[cyl([.253,1.158,-.300],[.248,1.166,-.300],.0045,12,.0008),cyl([.253,1.158,-.314],[.248,1.166,-.314],.0045,12,.0008)],{d:'y+',k:19,m:'ABS',s:'A: sayfa, B: parlaklık',t:'Satın alma',kg:.006});}
 }

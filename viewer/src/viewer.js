@@ -25,6 +25,15 @@ function bakeContact(tris,box){const N=192,w=(box.max.x-box.min.x)*1.35+.3,d=(bo
  const blur=(s,r)=>{for(const st of[1,N,1,N]){const o=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let t=0;for(let k=-r;k<=r;k++){const X=st===1?x+k:x,Y=st===1?y:y+k;if(X>=0&&Y>=0&&X<N&&Y<N)t+=s[Y*N+X]}o[y*N+x]=t/(2*r+1)}s=o}return s},f=blur(g,2),m=blur(g,8),px=new Uint8Array(N*N*4);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++)px[((N-1-y)*N+x)*4+3]=Math.min(255,255*(f[y*N+x]*.5+m[y*N+x]*.55));
  contactMat.map?.dispose();const t=new T.DataTexture(px,N,N);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;contactMat.map=t;contactMat.needsUpdate=true;contact.scale.set(w,1,d);contact.position.x=cx;contact.position.z=cz}
+/* ---- canli gosterge: karttaki yazilimin aynisi WASM olarak calisir ---- */
+const dash=(()=>{const cv=document.createElement('canvas');cv.width=480;cv.height=272;const cx=cv.getContext('2d'),tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.anisotropy=8;tex.minFilter=T.LinearMipmapLinearFilter;let x=null,im,on=false,s=0,v=0,g=0,tl=0;
+ const TM=[15,19,24,28,31,34],rpmOf=(k,g)=>k/3.6/(2*Math.PI*.315)*60*3.04*2.857*(63-TM[g-1])/TM[g-1];
+ const show=()=>{x.draw();cx.putImageData(im,0,0);tex.needsUpdate=true;dirty=true};
+ const start=()=>{const p=x.init();im=new ImageData(new Uint8ClampedArray(x.memory.buffer,p,480*272*4),480,272)};
+ const demo=()=>{start();x.step(2500,0,0,20,0,8,.7,5000);x.step(4000,90,6200,88,5,0,.7,5000);show()};
+ (async()=>{try{const b=Uint8Array.from(atob($('dashw').textContent.trim()),c=>c.charCodeAt(0));x=(await WebAssembly.instantiate(b,{})).instance.exports;demo()}catch(e){console.warn('gosterge yazilimi calismadi',e);cx.fillStyle='#0a0e0f';cx.fillRect(0,0,480,272);tex.needsUpdate=true}})();
+ return{tex,key(k){if(!x)return;on=k;if(k){start();s=v=g=0;tl=0}else demo()},tick(n){if(!on||!x)return;const dt=Math.min(100,n-(tl||n));if(tl&&dt<45)return;tl=n;s+=dt/1000;const c=s%46;let r=0,inp=0;if(s<2.5){inp=8|16;g=0}else if(c<5&&s<46){r=1500+60*Math.sin(s*9);inp=8;g=0}else{const tgt=c<8?20:c<26?112:c<32?90:c<41?0:0;v+=(tgt>v?Math.min(9*dt/1000*(1-v/170),tgt-v):Math.max(-17*dt/1000,tgt-v));g=Math.max(1,g||1);r=rpmOf(v,g);if(r>8600&&g<6)g++;else if(r<3300&&g>1)g--;r=Math.max(1500,rpmOf(v,g));if(v<1){g=0;inp=8;r=1500}if(c>33&&c<41)inp|=2}
+  x.step(Math.round(dt/5)*5,v,r,Math.min(90,40+s),g,inp,.7,root.classList.contains('dark')?40:5000);show()}}})();
 /* ---- montaj verisi ---- */
 let systems=[],parts=[],batches=[],built=false,t=0,sel=null,scope=null,selMeshes=[],wireMeshes=[];
 const mtx=new T.Matrix4(),tv=V(),off=V(),bb=new T.Box3(),geos=[];
@@ -43,7 +52,7 @@ function build(gl){const rootN=gl.children[0];gl.updateMatrixWorld(true);const Q
      g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uu,2));g.setIndex(new T.BufferAttribute(new Uint32Array(src.index.array),1));g.computeBoundingBox();g.computeBoundingSphere();gid.set(src,g)}
     p.g=g;p.mat=mat;if(!B.geos.has(g)){B.geos.set(g,-1);B.nv+=g.attributes.position.count;B.ni+=g.index.count}
     const a1=vec(u.a,0),b1=vec(u.b,0);leaf.forEach((l,i)=>{l.matrixWorld.decompose(P0,R,S);const m=new T.Matrix4().compose(P0,R,V(1,1,1)),box=g.boundingBox.clone().applyMatrix4(m),o={p,m,box,o:[V(),a1,b1,vec(u.c,u.c.length>3?i*3:0)],cur:V()};p.inst.push(o);B.inst.push(o)})}}}
- for(const B of byMat.values()){const m=B.mat,d=DET[m.name];if(d){if(d[0]==='brush'){m.roughnessMap=tex('brushORM');m.roughness=.85}else{m.normalMap=tex(d[0]+'N');m.normalScale.set(d[2],d[2])}}if(m.map)m.map.anisotropy=8;
+ for(const B of byMat.values()){if(B.mat.name==='Screen'){B.mat=new T.MeshBasicMaterial({map:dash.tex,toneMapped:false});for(const o of B.inst)o.p.mat=B.mat}const m=B.mat,d=DET[m.name];if(d){if(d[0]==='brush'){m.roughnessMap=tex('brushORM');m.roughness=.85}else{m.normalMap=tex(d[0]+'N');m.normalScale.set(d[2],d[2])}}if(m.map)m.map.anisotropy=8;
   const b=new T.BatchedMesh(B.inst.length,B.nv,B.ni,m);b.sortObjects=false;b.perObjectFrustumCulled=false;b.frustumCulled=false;for(const g of B.geos.keys())B.geos.set(g,b.addGeometry(g));
   B.inst.forEach(o=>{o.id=b.addInstance(B.geos.get(o.p.g));o.b=b;b.setMatrixAt(o.id,o.m)});b.userData.inst=B.inst;b.userData.mat=m;b.castShadow=!m.transparent;b.receiveShadow=true;scene.add(b);batches.push(b)}
  built=true}
@@ -130,6 +139,7 @@ $('c').addEventListener('wheel',()=>anim=null,{passive:true});
 /* ---- gorunum ---- */
 const mats=f=>foreign?foreign.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(f)}):batches.forEach(b=>f(b.userData.mat));
 const toggle=(id,f)=>{const b=$(id);b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);f(on);dirty=true}};
+toggle('key',on=>{dash.key(on);menu(false)});$('eye').onclick=()=>{if(sel)select(null,{focus:false});menu(false);if(t>.01)setT(0,false);flush();const p=parts.find(p=>p.mat.map===dash.tex),c=boxOf([p]).getCenter(V()),n=V(0,.69,-.72).normalize();const dir=n.clone().multiplyScalar(.36);anim={t0:performance.now(),ms:matchMedia('(prefers-reduced-motion:reduce)').matches?0:900,a:controls.target.clone(),b:c,da:camera.position.distanceTo(controls.target),db:Math.max(.36,.2*1.0/Math.min(1,camera.aspect)*1.05),va:camera.position.clone().sub(controls.target).normalize(),vb:n,base:c.clone()};if(!anim.ms)stepAnim(1e12)};
 toggle('spin',on=>controls.autoRotate=on);toggle('wire',on=>{setWire(on);if(foreign)mats(m=>m.wireframe=on)});toggle('dark',on=>{root.classList.toggle('dark',on);scene.background.set(on?BG.dark:BG.light);if(built)pose();if(foreign)floorMat.opacity=on?.4:.16});
 function menu(on){$('menu').hidden=!on;$('viewb').setAttribute('aria-expanded',on)}$('viewb').onclick=()=>menu($('menu').hidden);
 /* ---- dis GLB ---- */
@@ -148,7 +158,7 @@ loaderEl.onclick=()=>{if(loaderEl.classList.contains('err')&&built)loaderEl.hidd
 const contactTris=cb=>{const a=V(),b=V(),c=V();for(const p of parts){if(p.int)continue;const g=p.g,q=g.attributes.position,ix=g.index.array;for(const o of p.inst){if(o.box.min.y>size.y*.42)continue;for(let i=0;i<ix.length;i+=3){a.fromBufferAttribute(q,ix[i]).applyMatrix4(o.m);b.fromBufferAttribute(q,ix[i+1]).applyMatrix4(o.m);c.fromBufferAttribute(q,ix[i+2]).applyMatrix4(o.m);cb(a,b,c)}}}};
 let lt=0;(function loop(n){requestAnimationFrame(loop);const dt=Math.min(.1,(n-lt)/1000||0);lt=n;
  if(tAnim){const k=Math.min(1,(n-tAnim.t0)/tAnim.ms),e=k<.5?2*k*k:1-(-2*k+2)**2/2;setT(tAnim.a+(tAnim.b-tAnim.a)*Math.max(0,e));if(k>=1){tAnim=null}}
- if(anim)stepAnim(n);controls.minDistance=.03;controls.maxDistance=60;controls.zoomToCursor=true;if(controls.update(dt)||anim||controls.autoRotate)dirty=true;
+ dash.tick(n);if(anim)stepAnim(n);controls.minDistance=.03;controls.maxDistance=60;controls.zoomToCursor=true;if(controls.update(dt)||anim||controls.autoRotate)dirty=true;
  if(dirty){dirty=false;const d=camera.position.distanceTo(controls.target);camera.near=Math.max(.004,Math.min(.2,d*.04));camera.far=d+Math.max(30,size.length()*8);camera.updateProjectionMatrix();renderer.render(scene,camera)}})(0);
 (async()=>{resize();await paint();try{const s=atob($('glb').textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);$('glb').remove();const g=await parse(b.buffer);build(g);
  pose();const bx=boxOf(parts);bx.getSize(size);lights();bakeContact(contactTris,bx);renderBom();setT(0,false);resize();frame(parts,HOME.clone(),true);renderer.render(scene,camera);loaderEl.hidden=true;
