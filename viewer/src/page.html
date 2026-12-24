@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dual-Sport 250 3D Görüntüleyici</title>
+<style>
+:root{--ink:#1d2224;--sub:#5a6265;--bg:#e5e5e5;--bar:#f6f6f4;--line:#c6c8c7;--soft:#e9eae8;--on:#11666d;--onink:#fff;--hot:#c23c00;--pw:0px}
+.dark{--ink:#eceeed;--sub:#a3a9aa;--bg:#1a1a1a;--bar:#262829;--line:#434748;--soft:#323536;--on:#3fa5ac;--onink:#0d1415;--hot:#ff8a55}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#c:active{cursor:grabbing}
+button,input,select{font:inherit;color:var(--ink)}button{background:var(--bar);border:1px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap;border-radius:8px}
+button:hover{border-color:var(--ink)}:focus-visible{outline:2px solid var(--on);outline-offset:2px}button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--onink)}
+#name{position:fixed;left:16px;top:12px;margin:0;font-size:16px;font-weight:650;line-height:44px;max-width:calc(100% - 190px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#reset{position:fixed;right:calc(16px + var(--pw));top:12px}
+#dock{position:fixed;left:calc(50% - var(--pw)/2);transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:16px;align-items:center;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#boom{min-width:84px;font-weight:650}#ex{width:340px}
+#lvl{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;background:none;cursor:pointer;--p:0%}
+#lvl::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--on) var(--p),var(--line) var(--p))}
+#lvl::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--on) var(--p),var(--line) var(--p))}
+#lvl::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--on);border:3px solid var(--bar);outline:1px solid var(--on)}
+#lvl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--on);border:3px solid var(--bar);outline:1px solid var(--on)}
+#stops{display:flex;justify-content:space-between}#stops button{border:0;background:none;padding:0 4px;min-height:26px;font-size:13px;color:var(--sub)}#stops button:hover{color:var(--ink)}#stops button[aria-pressed=true]{color:var(--on);font-weight:700}
+#acts{display:flex;gap:8px}
+#menu{position:absolute;right:0;bottom:calc(100% + 8px);background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;min-width:180px}#menu button{text-align:left}
+#card{position:fixed;left:16px;top:64px;width:320px;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#cn{margin:0;font-size:17px;line-height:1.25;font-weight:650}#cp{margin:2px 0 0;color:var(--sub);font-size:13px}
+#cd{margin:10px 0 0;display:grid;gap:4px}#cd div{display:grid;grid-template-columns:72px 1fr;gap:8px}dt{color:var(--sub)}dd{margin:0}
+#cb{display:flex;gap:6px;margin-top:12px}#cb button{padding:0 12px}#iso{flex:1}
+#bom{position:fixed;right:0;top:0;bottom:0;width:380px;background:var(--bar);border-left:1px solid var(--line);display:flex;flex-direction:column}
+#bh{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}#bt{display:flex;align-items:center;gap:8px}#bt h2{margin:0;font-size:16px;flex:1;line-height:1.2}#bt small{display:block;font-weight:500;color:var(--sub);font-size:13px;margin-top:2px}
+#bf{display:flex;gap:8px}#q{flex:1;min-width:0}#q,#sup{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px}#sup{width:122px;flex:none}
+#list{flex:1;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+section{border-bottom:1px solid var(--line)}.h{display:flex}.h button,.r{border:0;border-radius:0;background:none}.tg{width:44px;padding:0;flex:none;position:relative}
+.tg::before{content:"";position:absolute;left:17px;top:50%;width:7px;height:7px;border:solid var(--sub);border-width:0 2px 2px 0;transform:translateY(-50%) rotate(-45deg)}.tg[aria-expanded=true]::before{transform:translateY(-75%) rotate(45deg)}
+.nm{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:0 14px 0 0;gap:8px}.nm small{color:var(--sub);font-size:13px}.s .nm{font-weight:650;font-size:15px}.a{padding-left:14px}.sub{content-visibility:auto;contain-intrinsic-size:auto 44px}
+.r{display:grid;grid-template-columns:66px 1fr auto;gap:8px;width:100%;text-align:left;align-items:center;padding:6px 14px 6px 28px;white-space:normal;min-height:46px}.r .no{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}.r small{display:block;color:var(--sub);font-size:12.5px}.q{font-variant-numeric:tabular-nums}.q::after{content:"×";color:var(--sub);margin-left:1px}
+.nm:hover,.r:hover{background:var(--soft)}#list [aria-current]{background:var(--soft);color:var(--hot);font-weight:650}#list :focus-visible{outline-offset:-2px}
+#none{padding:24px 16px;margin:0;color:var(--sub)}#back{display:none}
+.foreign #boom,.foreign #ex,.foreign #listb{display:none}.foreign #back{display:block}
+#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
+#loader i{width:120px;height:3px;background:var(--line);overflow:hidden;display:block}#loader i::after{content:"";display:block;width:40%;height:100%;background:var(--on);animation:m 1.1s ease-in-out infinite alternate}
+@keyframes m{to{transform:translateX(150%)}}#loader.err i{display:none}#msg{max-width:34ch;margin:0}
+@media(min-width:760px){.bom{--pw:380px}}@media(min-width:760px) and (max-width:1080px){.bom #dock{flex-wrap:wrap;justify-content:center;width:min(480px,calc(100% - var(--pw) - 24px))}}
+@media(max-width:759px){#dock{left:10px;right:10px;transform:none;flex-wrap:wrap;gap:8px 14px;bottom:calc(10px + env(safe-area-inset-bottom))}#ex{flex:1;width:auto;min-width:0}#acts{width:100%}#acts>button{flex:1}
+#bom{left:0;width:auto;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));height:40%;border:solid var(--line);border-width:1px 0}.bom #acts{display:none}
+#card{left:10px;right:10px;top:58px;width:auto;padding:10px 12px}#cd{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:13px}#cd div{display:flex;gap:5px}#cb{margin-top:8px}#name{left:12px;top:8px}#reset{right:10px;top:8px}#list{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){#loader i::after{animation:none;width:100%}}
+</style></head><body>
+<canvas id="c" aria-label="Döndürülebilir 3D motosiklet modeli"></canvas>
+<h1 id="name">Dual-Sport 250</h1><button id="reset">Kamerayı sıfırla</button>
+<div id="card" hidden><h2 id="cn"></h2><p id="cp"></p><dl id="cd"></dl><div id="cb"><button id="prev" aria-label="Önceki parça">‹</button><button id="next" aria-label="Sonraki parça">›</button><button id="iso" aria-pressed="false">Yalnız göster</button><button id="off">Kapat</button></div></div>
+<div id="dock"><button id="boom" aria-pressed="false">Patlat</button><div id="ex"><input id="lvl" type="range" min="0" max="3" step="0.01" value="0" aria-label="Patlatma seviyesi"><div id="stops"><button>Montaj</button><button>Sistem</button><button>Alt grup</button><button>Parça</button></div></div>
+<div id="acts"><button id="back">Motosiklete dön</button><button id="listb" aria-pressed="false">Parça listesi</button><button id="viewb" aria-expanded="false">Görünüm</button></div>
+<div id="menu" hidden><button id="spin" aria-pressed="false">Otomatik döndür</button><button id="wire" aria-pressed="false">Tel kafes</button><button id="dark" aria-pressed="false">Koyu zemin</button><button id="open">GLB aç</button><input id="file" type="file" accept=".glb,model/gltf-binary" hidden></div></div>
+<aside id="bom" hidden aria-label="Parça listesi"><div id="bh"><div id="bt"><h2>Parça listesi (BOM)<small id="tot"></small></h2><button id="csv">CSV indir</button><button id="bx" aria-label="Listeyi kapat">Kapat</button></div><div id="bf"><input id="q" type="search" placeholder="Parça, malzeme, ölçü ara" aria-label="Listede ara" autocomplete="off"><select id="sup" aria-label="Tedarik türü"><option value="">Tümü</option><option>İmalat</option><option>Satın alma</option><option>Standart</option></select></div></div><div id="list"></div><p id="none" hidden>Eşleşen parça yok. Aramayı kısalt veya tedarik türünü Tümü yap.</p></aside>
+<div id="loader" role="status"><i></i><p id="msg">Model yükleniyor</p></div>
+<script id="glb" type="application/octet-stream">/*GLB*/</script><script id="tex" type="application/json">/*TEX*/</script>
+<script>/*JS*/</script></body></html>

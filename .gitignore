@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.brep
+work/
+viewer/src/model.glb
+viewer/src/tex.json
+viewer/src/*.html
+!viewer/src/page.html
