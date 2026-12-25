@@ -19,7 +19,7 @@
 | `docs/04_Dayanim_Analizi.pdf` | Sonlu eleman ve motor hesapları, hesaplanmayan parçalar |
 | `electronics/dashboard/` | Gösterge paneli: KiCad şema ve kart, gerber, ESP32-S3 yazılımı |
 
-STEP dosyaları (543 parça ve 10 sistem montajı) boyutları nedeniyle [Google Drive klasöründedir](https://drive.google.com/drive/folders/1vZJPj0D5dtmAZqPgt76Y9bb5xtO9PsXh).
+STEP dosyaları `cad/step/` klasöründedir (543 parça ve 10 sistem montajı, sistem başına zip). Aynı parçalar, resimler ve belgeler [Google Drive klasöründe](https://drive.google.com/drive/folders/1vZJPj0D5dtmAZqPgt76Y9bb5xtO9PsXh) de vardır.
 
 ## Yeniden üretme
 
