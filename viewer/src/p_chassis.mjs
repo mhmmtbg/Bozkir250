@@ -19,22 +19,22 @@ P('Orta travers','Frame_Paint',tube([[-.150,.565,-.072],[-.185,.568,-.058],[-.21
 P('Amortisör üst travers','Frame_Paint',[cyl([-.085,.715,-.098],[-.085,.715,-.034],.0125,12),cyl([-.085,.715,.034],[-.085,.715,.098],.0125,12),...[-.034,.027].map(z=>plate(round([[-.105,.70],[-.065,.70],[-.065,.735],[-.105,.735]],.008),z,z+.007,.0005,[[-.085,.715,.0052]]))],{d:'y+',m:'CRM',s:'Amortisör kulaklı'});
 P('Üst travers','Frame_Paint',cyl([.20,.827,-.078],[.20,.827,.078],.010,12),{d:'y+',m:'CRM',s:'Ø20×2×156',w:.002});
 A('Arka şasi','x-');
-LR('Arka şasi üst borusu','Frame_Paint',tube([[-.055,.725,.092],[-.25,.80,.078],[-.50,.845,.068],[-.74,.868,.05]],.0115,14,8),{d:'z+',m:'CRM',s:'Ø23×1,5 mm',w:.0015});
-LR('Arka şasi alt destek','Frame_Paint',tube([[-.160,.52,.084],[-.27,.63,.086],[-.42,.76,.078],[-.56,.846,.064]],.0095,12,8),{d:[0,-.6,1],m:'CRM',s:'Ø19×1,5 mm',w:.0015});
-P('Arka şasi traversi','Frame_Paint',[cyl([-.50,.845,-.068],[-.50,.845,.068],.009,10),cyl([-.72,.866,-.05],[-.72,.866,.05],.009,10)],{d:null,m:'CRM',s:'Ø18×1,5 mm',w:.0015});
+LR('Arka şasi üst borusu','Frame_Paint',tube([[-.055,.725,.092],[-.25,.794,.078],[-.50,.831,.068],[-.74,.856,.05]],.0115,14,8),{d:'z+',m:'CRM',s:'Ø23×1,5 mm',w:.0015});
+LR('Arka şasi alt destek','Frame_Paint',tube([[-.160,.52,.084],[-.27,.63,.086],[-.42,.75,.078],[-.56,.834,.064]],.0095,12,8),{d:[0,-.6,1],m:'CRM',s:'Ø19×1,5 mm',w:.0015});
+P('Arka şasi traversi','Frame_Paint',[cyl([-.50,.831,-.068],[-.50,.831,.068],.009,10),cyl([-.72,.854,-.05],[-.72,.854,.05],.009,10)],{d:null,m:'CRM',s:'Ø18×1,5 mm',w:.0015});
 BOLT('M8×30',[...s2([-.055,.725,.104]),...s2([-.160,.52,.0945])],{n:'Arka şasi cıvatası'});
 A('Motor bağlantıları','y-');
-LR('Motor ön plakası','Steel_Brushed',plate(round([[.186,.244],[.222,.246],[.280,.36],[.268,.40],[.235,.39],[.185,.29]],.01),.058,.063,.001,[[.2,.262,.0052],[.2505,.375,.0052]]),{d:'z+',m:'S355',s:'5 mm lazer kesim'});
-LR('Kafa askı plakası','Steel_Brushed',plate(round([[.085,.60],[.125,.60],[.125,.74],[.075,.74]],.008),.062,.066,.001,[[.105,.615,.0045],[.10,.725,.0045]]),{d:'z+',m:'S355',s:'4 mm lazer kesim'});
+LR('Motor ön plakası','Steel_Brushed',plate(round([[.186,.244],[.222,.246],[.280,.36],[.268,.40],[.238,.39],[.217,.302],[.186,.284]],.01),.058,.063,.001,[[.2,.262,.0052],[.2505,.375,.0052]]),{d:'z+',m:'S355',s:'5 mm lazer kesim'});
+{const kp=[[.080,.56],[.125,.555],[.125,.74],[.075,.74]],kh=[[.103,.573,.0045],[.10,.725,.0045]];P('Kafa askı plakası (sağ)','Steel_Brushed',plate(round(kp,.008),.0615,.0655,.001,kh),{d:'z+',m:'S355',s:'4 mm lazer kesim'});P('Kafa askı plakası (sol)','Steel_Brushed',plate(round(kp,.008),-.0785,-.0745,.001,kh),{d:'z-',m:'S355',s:'4 mm lazer kesim'});}
 P('Motor bağlama saplaması','Bolt_Zinc',cyl([0,0,-.0705],[0,0,.0705],.005,10),{at:[Tm(.2,.262,0),Tm(.2505,.375,0),Tm(-.118,.468,0)],d:'z-',m:'B109',s:'M10×1,25×141',t:'Standart'});
 NUT(10,[[.2,.262],[.2505,.375],[-.118,.468]].flatMap(([x,y])=>s2([x,y,.0635])),{n:'Motor bağlama somunu'});
-BOLT('M8×20',[...s2([.105,.615,.0665]),...s2([.10,.725,.0665])],{n:'Kafa askı cıvatası'});
+BOLT('M8×20',[.573,.725].flatMap((y,i)=>[[[i?.10:.103,y,.0660],Z],[[i?.10:.103,y,-.0790],Zn]]),{n:'Kafa askı cıvatası'});
 A('Karter koruma','y-',{k:3});
-P('Karter koruma sacı','Alu_Cast',loft(stations([[.308,.47,.055],[.290,.36,.085],[.238,.215,.115],[.17,.188,.12],[.05,.184,.115],[-.08,.190,.105]],20).map(([x,y,w],i,S)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(20,i+1)],t=V(b[0]-a[0],b[1]-a[1]).normalize(),n=V(-t.y,t.x);const f=o=>Array.from({length:11},(_,j)=>{const q=j/5-1,l=.045*Math.max(0,(Math.abs(q)-.62)/.38);return V(x-n.x*(l+o),y-n.y*(l+o),w*q)});return[...f(0),...f(.004).reverse()]})),{d:null,m:'A60',s:'4 mm büküm sac'});
-P('Koruma takozu','Rubber',cyl(O,[0,.012,0],.010,12),{at:[Tm(.17,.190,.06),Tm(.17,.190,-.06),Tm(-.05,.190,.06),Tm(-.05,.190,-.06)],d:'y+',m:'EPDM',s:'Ø20×12',t:'Standart'});
-BOLT('M6×25',[[.17,.183],[-.05,.184]].flatMap(([x,y])=>[.06,-.06].map(z=>[[x,y,z],[0,-1,0]])),{n:'Koruma cıvatası'});
+P('Karter koruma sacı','Alu_Cast',loft(stations([[.308,.47,.055],[.290,.36,.085],[.236,.206,.115],[.17,.184,.12],[.05,.180,.115],[-.08,.186,.105]],20).map(([x,y,w],i,S)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(20,i+1)],t=V(b[0]-a[0],b[1]-a[1]).normalize(),n=V(-t.y,t.x);const f=o=>Array.from({length:11},(_,j)=>{const q=j/5-1,l=.013*Math.max(0,(Math.abs(q)-.70)/.30);return V(x-n.x*(l+o),y-n.y*(l+o),w*q)});return[...f(0),...f(.004).reverse()]})),{d:null,m:'A60',s:'4 mm büküm sac'});
+P('Koruma takozu','Rubber',cyl(O,[0,.012,0],.010,12),{at:[Tm(.17,.186,.06),Tm(.17,.186,-.06),Tm(-.05,.186,.06),Tm(-.05,.186,-.06)],d:'y+',m:'EPDM',s:'Ø20×12',t:'Standart'});
+BOLT('M6×25',[[.17,.179],[-.05,.180]].flatMap(([x,y])=>[.06,-.06].map(z=>[[x,y,z],[0,-1,0]])),{n:'Koruma cıvatası'});
 A('Ayaklıklar','z-',{k:4});
-LR('Ayaklık braketi','Frame_Paint',[box([-.160,.313,.085],[.036,.034,.050],.003),plate(round([[-.172,.302],[-.138,.302],[-.138,.330],[-.172,.330]],.005),.110,.126,.001)],{d:'z+',m:'S355',s:'Kaynaklı'});
+LR('Ayaklık braketi','Frame_Paint',[box([-.160,.313,.085],[.036,.034,.050],.003),plate(round([[-.172,.302],[-.138,.302],[-.138,.330],[-.172,.330]],.005),.108,.1205,.001)],{d:'z+',m:'S355',s:'Kaynaklı'});
 LR('Sürücü ayaklığı','Steel_Brushed',[plate(rect(-.181,.316,-.129,.330,.004),.132,.208,.001,[rect(-.173,.319,-.137,.327)]),...Array.from({length:6},(_,i)=>[-.178,-.132].map(x=>new T.ConeGeometry(.0035,.008,4).deleteAttribute('uv').deleteAttribute('normal').translate(x,.334,.138+i*.013))).flat(),box([-.155,.323,.170],[.050,.006,.006],.001),box([-.155,.323,.128],[.018,.014,.012],.002)],{d:'z+',m:'X5',s:'52×78 mm, dişli'});
 P('Ayaklık pimi','Bolt_Zinc',cyl([-.155,-.018,0],[-.155,.018,0],.004,10),{at:[Tm(0,.322,.128),Tm(0,.322,-.128)],d:'y+',m:'B88',s:'Ø8×36',t:'Standart'});
 P('Ayaklık yayı','Steel_Brushed',spring([-.170,.322,.121],[-.170,.322,.134],.007,.001,3),{at:[Tm(0,0,0),Tm(0,0,-.255)],d:'x-',m:'SPR',s:'Tel Ø2',t:'Satın alma'});
@@ -44,7 +44,7 @@ LR('Yolcu ayaklığı','Rubber',cyl([-.366,.452,.118],[-.366,.452,.195],.012,14,
 BOLT('M8×20',s2([-.36,.705,.100]),{n:'Yolcu braket cıvatası'});
 A('Yan ayak','z-',{k:5});
 P('Yan ayak braketi','Frame_Paint',plate(round([[-.13,.285],[-.09,.285],[-.09,.225],[-.13,.225]],.008),-.106,-.098,.001,[[-.112,.255,.005]]),{d:null,m:'S355',s:'8 mm'});
-P('Yan ayak','Frame_Paint',[tube([[-.112,.255,-.111],[-.17,.240,-.117],[-.34,.240,-.126],[-.50,.250,-.130],[-.535,.252,-.132]],.0105,14,9)],{d:'z-',m:'S355',s:'Ø21×3 mm',w:.003});
+P('Yan ayak','Frame_Paint',[tube([[-.118,.252,-.1185],[-.17,.240,-.1195],[-.34,.240,-.126],[-.50,.250,-.130],[-.535,.252,-.132]],.0105,14,9),ring([-.112,.255,-.1213],Z,.0056,.0140,.0148,20)],{d:'z-',m:'S355',s:'Ø21×3 mm',w:.003});
 P('Yan ayak tabanı','Frame_Paint',box([-.535,.248,-.134],[.06,.007,.038],.002),{d:'x-',m:'S355',s:'60×38×7'});
 P('Yan ayak yayı','Steel_Brushed',spring([-.125,.232,-.118],[-.26,.228,-.134],.0065,.0011,16,5,7),{d:'y-',m:'SPR',s:'Tel Ø2,2, 16 sarım',t:'Satın alma'});
 BOLT('M10×30',[[[-.112,.255,-.1215],Zn]],{n:'Yan ayak pivot cıvatası'});
@@ -59,7 +59,7 @@ const ty=(a,b,ro,ri,seg=22)=>ring(F(a),ax,ri,ro,b-a,seg,.001);
 P('Çatal dış kovanı','Fork_Amber',[turned(F(.27),ax,[[.0225,0],[.0285,0],[.0295,.003],[.0295,.028],[.0268,.034],[.0268,.265],[.0268,.285],[.0255,.290],[.0255,.505],[.0225,.505],[.0225,0]],26)],{at:at2,d:null,m:'A75',s:'Ø59/51, eloksal'});
 P('Çatal iç borusu','Chrome',[ty(.03,.60,.0205,.0180)],{at:at2,d:AN,m:'CRM',s:'Ø41×2,5, sert krom'});
 P('Aks pabucu (sağ)','Alu_Cast',[turned(F(-.03,.004,.098),ax,[[0,0],[.020,0],[.0265,.006],[.0265,.072],[.0235,.085],[.0207,.085],[.0207,.062],[0,.062]],18),ring([FA.x,FA.y,.077],Z,.0101,.0175,.043,18)],{d:AN,m:'ALD',s:'Aks sıkma cıvatalı'});
-P('Aks pabucu (sol)','Alu_Cast',[turned(F(-.03,.004,-.098),ax,[[0,0],[.020,0],[.0265,.006],[.0265,.072],[.0235,.085],[.0207,.085],[.0207,.062],[0,.062]],18),ring([FA.x,FA.y,-.120],Z,.0101,.0175,.043,18),plate(round([[.700,.385],[.700,.335],[.628,.312],[.596,.316],[.602,.420],[.640,.428]],.006),-.092,-.080,.001)],{d:AN,k:2,m:'ALD',s:'Fren kaliperi kulaklı'});
+P('Aks pabucu (sol)','Alu_Cast',[turned(F(-.03,.004,-.098),ax,[[0,0],[.020,0],[.0265,.006],[.0265,.072],[.0235,.085],[.0207,.085],[.0207,.062],[0,.062]],18),ring([FA.x,FA.y,-.120],Z,.0101,.0175,.043,18),plate(round([.058,.0865,.0865,.058].map((q,i)=>{const s=i<2?-.043:.043,a=2.95;return[FA.x+Math.cos(a)*q-Math.sin(a)*s,FA.y+Math.sin(a)*q+Math.cos(a)*s]}).reduce((o,p)=>[...o,p],[[.700,.335],[.700,.385]]),.004),-.092,-.080,.001)],{d:AN,k:2,m:'ALD',s:'Fren kaliperi kulaklı'});
 P('Toz keçesi','Rubber',ring(F(.262),ax,.0205,.0275,.008,22),{at:at2,d:AN,k:1.1,m:'NBR',s:'41×55×8',t:'Standart'});
 P('Keçe emniyet halkası','Steel_Brushed',ring(F(.2745),ax,.0212,.0226,.0015,22,.0002),{at:at2,d:AN,k:1,m:'SPR',s:'Ø45×1,5',t:'Standart',int:1});
 P('Çatal yağ keçesi','Rubber',ring(F(.277),ax,.0205,.0225,.010,22),{at:at2,d:AN,k:.9,m:'NBR',s:'41×53×10',t:'Standart',int:1});
@@ -111,8 +111,8 @@ P('Sinyal düğmesi','Lens_Amber',cyl([at(.137).x-.019,at(.137).y+.004,-at(.137)
 const Pp=at(.19),lev=k=>tube([[Pp.x+.042,Pp.y-.004,Pp.z-.004],[Pp.x+.052,Pp.y-.008,Pp.z+.03],[Pp.x+.040,Pp.y-.010,Pp.z+.095],[Pp.x+.030,Pp.y-.012,Pp.z+.155],[Pp.x+.034,Pp.y-.013,Pp.z+.176]],t=>.0062-.0014*Math.sin(t*PI)+(t>.93?.002:0),16,8);
 P('Debriyaj kolu yatağı','Engine_Dark',mirror(cyl(at(.177),at(.203),.0165,14)),{d:'y+',m:'ALD',s:'Ø22,2 kelepçe'});
 P('Debriyaj kolu','Alu_Cast',mirror(lev()),{d:'x+',m:'A60',s:'Dövme, kısa'});
-P('Debriyaj teli','Rubber',tube([[Pp.x+.038,Pp.y,-Pp.z+.01],[Pp.x+.09,Pp.y-.02,-Pp.z+.10],[Pp.x+.07,Pp.y-.12,-.06],[.36,.93,-.06],[.24,.80,-.055],[.02,.60,-.075],[-.02,.50,-.07]],.0034,34,6),{d:'z-',m:'PE',s:'Kılıflı, 1150 mm',t:'Satın alma'});
-P('Gaz teli','Rubber',tube([[at(.138).x+.044,at(.138).y-.016,at(.138).z-.008],[Pp.x+.075,Pp.y-.03,Pp.z-.09],[Pp.x+.055,Pp.y-.09,.05],[.33,.95,.05],[.20,.80,.045],[.03,.66,.045]],.0032,30,6),{at:[Tm(0,0,0),Tm(0,.009,.004)],d:'z+',m:'PE',s:'Açma ve kapama, 900 mm',t:'Satın alma'});
+P('Debriyaj teli','Rubber',tube([[Pp.x+.038,Pp.y,-Pp.z+.01],[Pp.x+.09,Pp.y-.02,-Pp.z+.10],[Pp.x+.10,Pp.y-.10,-.075],[.405,.95,-.062],[.27,.80,-.045],[.02,.60,-.075],[-.02,.50,-.07]],.0034,34,6),{d:'z-',m:'PE',s:'Kılıflı, 1150 mm',t:'Satın alma'});
+P('Gaz teli','Rubber',tube([[at(.138).x+.044,at(.138).y-.016,at(.138).z-.008],[Pp.x+.075,Pp.y-.03,Pp.z-.09],[Pp.x+.095,Pp.y-.09,.06],[.405,.955,.052],[.25,.79,.035],[.03,.66,.040]],.0032,30,6),{at:[Tm(0,0,0),Tm(0,.009,.004)],d:'z+',m:'PE',s:'Açma ve kapama, 900 mm',t:'Satın alma'});
 P('Ayna çubuğu','Plastic_Black',tube([[0,-.005,0],[.002,.05,.01],[.01,.14,.05],[.002,.175,.075]],.0048,12,8),{at:[Tm(Pp.x+.01,Pp.y+.018,Pp.z)],d:'y+',m:'S235',s:'M10, Ø9,6',k:30});
 P('Ayna çubuğu, sol','Plastic_Black',mirror(tube([[0,-.005,0],[.002,.05,.01],[.01,.14,.05],[.002,.175,.075]],.0048,12,8)),{at:[Tm(Pp.x+.01,Pp.y+.018,-Pp.z)],d:'y+',m:'S235',s:'M10, Ø9,6',k:30});
 {const el=(h,f)=>Array.from({length:24},(_,i)=>{const a=i/24*2*PI,q=Math.cos(a),e=Math.sin(a);return V(-h,Math.sign(e)*Math.abs(e)**.8*.036*f,Math.sign(q)*Math.abs(q)**.8*.062*f)});const m=new T.Matrix4().makeRotationY(.18).setPosition(Pp.x+.012,Pp.y+.20,Pp.z+.085);
@@ -120,10 +120,10 @@ P('Ayna çubuğu, sol','Plastic_Black',mirror(tube([[0,-.005,0],[.002,.05,.01],[
  LR('Ayna camı','Mirror_Glass',loft([el(.0195,.92),el(.0212,.92)]).applyMatrix4(m),{d:[-1,.6,0],k:32,m:'GLS',s:'Dış bükey, R1200',t:'Satın alma'});}
 {const hg=[];for(let i=0;i<=16;i++){const q=i/16,z=lerp(.215,.425,q),x=lerp(.128,.100,q)-.05*Math.max(0,(q-.72)/.28)**2-.02*(1-q)**4,h=(.026+.026*Math.sin(Math.min(1,q*1.25)*PI*.62))*Math.sqrt(1-Math.max(0,(q-.55)/.47)**2.4),yc=lerp(st.y,end.y,q)+.006;const a=[],b=[];for(let j=0;j<=6;j++){const w=j/3-1,X=end.x+x-.014*w*w;a.push(V(X,yc+h*w+.010,z));b.push(V(X-.004,yc+h*w*.97+.010,z))}hg.push([...a,...b.reverse()])}
  LR('El koruma','Body_Petrol',loft(hg),{d:'x+',k:33,m:'PP',s:'4 mm enjeksiyon'});
- LR('El koruma braketi','Plastic_Black',tube([[at(.212).x,at(.212).y,at(.212).z],[end.x+.09,st.y+.004,.222],[end.x+.116,st.y+.006,.245]],.006,8,8),{d:'x+',k:32.5,m:'A60',s:'Ø12'});}
+ LR('El koruma braketi','Plastic_Black',tube([[bx-.004,by+.052,.160],[bx+.030,by+.050,.178],[end.x+.095,st.y-.022,.212],[end.x+.116,st.y-.006,.240]],.006,12,8),{d:'x+',k:32.5,m:'A60',s:'Ø12'});}
 /* on fren */
 A('Ön fren','z-',{k:4});
-brake(FA,2.95,.105,-.062,-1,'Ø27',1);
+brake(FA,2.95,.110,-.062,-1,'Ø27',1);
 P('Ön fren hortumu','Rubber',tube([[.616,.368,-.094],[.575,.44,-.125],[.545,.58,-.13],[.47,.75,-.13],[.42,.90,-.09],[.42,1.02,.0],[Pp.x+.10,Pp.y-.06,Pp.z-.12],[Pp.x+.05,Pp.y+.005,Pp.z-.045]],.0038,40,6),{d:'z-',k:20,m:'EPDM',s:'DOT 4, 1050 mm',t:'Satın alma'});
 P('Hortum tutucu','Steel_Brushed',box([.545,.60,-.128],[.018,.012,.012],.002),{d:'x+',k:21,m:'X5',s:'Çatala bağlı'});
 P('Ön fren ana merkezi','Engine_Dark',[cyl(at(.177),at(.203),.0165,14),box([Pp.x+.030,Pp.y+.004,Pp.z-.012],[.034,.018,.058],.004)],{d:'y+',k:22,m:'ALD',s:'Piston Ø12,7',t:'Satın alma'});
@@ -132,7 +132,7 @@ P('Fren hidroliği haznesi','Plastic_Black',box([Pp.x+.030,Pp.y+.024,Pp.z-.012],
 P('Hazne kapağı','Brake_Fluid_Cap',box([Pp.x+.030,Pp.y+.0375,Pp.z-.012],[.042,.006,.058],.002),{d:'y+',k:24,m:'ALD',s:'Diyaframlı',t:'Satın alma'});
 P('Fren kolu','Alu_Cast',lev(),{d:'x+',k:25,m:'A60',s:'Dövme, ayarlı'});
 P('Fren müşürü','Plastic_Black',box([Pp.x+.030,Pp.y-.010,Pp.z+.012],[.016,.010,.018],.002),{d:'y-',k:26,m:'ELK',s:'Mikro anahtar',t:'Satın alma',kg:.015});
-P('Tekerlek hız sensörü','Plastic_Black',box([.665,.375,.088],[.018,.030,.012],.002),{d:'x+',k:30,m:'ELK',s:'Hall etkili',t:'Satın alma',kg:.03});
+P('Tekerlek hız sensörü','Plastic_Black',box([.648,.392,.086],[.018,.030,.012],.002),{d:'x+',k:30,m:'ELK',s:'Hall etkili',t:'Satın alma',kg:.03});
 wheel('Ön teker',FA,.347,.042,.272,44,true);
 }
 /* ---------------- fren kaliperi ---------------- */
@@ -144,12 +144,14 @@ function brake(Cn,ang,r,z,s,pist,front){const M=g=>{if(s>0)g.rotateY(PI);g.rotat
  P('Fren balatası, iç','Friction',[M(plate(round([[-.038,-.017],[.038,-.017],[.034,.017],[-.034,.017]],.006),-.0072,-.0025,.0004)),M(plate(round([[-.042,-.019],[.042,-.019],[.036,.019],[-.036,.019]],.006),-.0094,-.0072,.0003))],{d:di,k:6,m:'FR',s:'Sinter, 6,9 mm',t:'Satın alma'});
  P('Fren balatası, dış','Friction',[M(plate(round([[-.038,-.017],[.038,-.017],[.034,.017],[-.034,.017]],.006),.0025,.0072,.0004)),M(plate(round([[-.042,-.019],[.042,-.019],[.036,.019],[-.036,.019]],.006),.0072,.0094,.0003))],{d:di,k:6.5,m:'FR',s:'Sinter, 6,9 mm',t:'Satın alma'});
  P('Balata pimi','Steel_Brushed',M(cyl([0,.0165,-.032],[0,.0165,.021],.0025,8)),{d:dz,k:7,m:'X5',s:'Ø5×53',t:'Satın alma'});
- P('Kaliper kızak braketi','Steel_Brushed',M(plate(round([[-.064,-.026],[-.052,-.026],[-.046,-.021],[.046,-.021],[.052,-.026],[.064,-.026],[.064,-.006],[.055,.004],[-.055,.004],[-.064,-.006]],.004),-.0165,-.0112,.0008,[round([[-.040,-.017],[.040,-.017],[.036,-.001],[-.036,-.001]],.003)])),{d:null,m:'S355',s:'5 mm'});
+ const win=round([[-.040,-.017],[.040,-.017],[.036,-.001],[-.036,-.001]],.003);
+ if(front)P('Kaliper kızak braketi','Steel_Brushed',M(plate(round([[-.064,-.022],[-.043,-.026],[-.043,-.046],[.043,-.046],[.043,-.026],[.064,-.022],[.064,-.006],[.055,.004],[-.055,.004],[-.064,-.006]],.004),-.0165,-.0112,.0008,[win])),{d:null,m:'S355',s:'5 mm'});
+ else{const ear=[-.030,-.066],cc=(x,y,r)=>circ(x,y,r,20);P('Kaliper kızak braketi','Steel_Brushed',M(plate(hull([...cc(0,-r,.021),...cc(ear[0],ear[1],.013),...cc(-.056,-.008,.008),...cc(.056,-.008,.008)]),-.0180,-.0112,.0008,[win,cc(0,-r,.0102),cc(ear[0],ear[1],.0045)])),{d:null,m:'S355',s:'6,8 mm, aksa ve salıncağa bağlı'});}
  P('Kızak pimi','Chrome',[-.056,.056].map(x=>M(cyl([x,-.008,-.034],[x,-.008,-.0105],.004,10))),{d:dz,k:8,m:'C42',s:'Ø8×24',t:'Satın alma'});
  P('Hava alma vidası','Copper',M(cyl([.028,.024,-.022],[.036,.036,-.022],.0035,6)),{d:rad,k:9,m:'CUZ',s:'M8×1,25',t:'Standart'});
- {const p=M(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-.02,.0,-.0305,-.04,-.010,-.0170,.04,-.010,-.0170],3))).attributes.position;const g=i=>[p.getX(i),p.getY(i),p.getZ(i)];const zd=[0,0,Math.sign(g(0)[2]-z)];
+ {const p=M(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(front?[-.02,.0,-.0305,-.030,-.035,-.0285,.030,-.035,-.0285]:[-.02,.0,-.0305,-.030,-.066,-.0112,-.030,-.066,-.0112],3))).attributes.position;const g=i=>[p.getX(i),p.getY(i),p.getZ(i)];const zd=[0,0,Math.sign(g(0)[2]-z)];
  P('Rakor (banjo) cıvatası','Copper',[cyl(g(0),[g(0)[0],g(0)[1],g(0)[2]+zd[2]*.012],.0055,6),ring(g(0),zd,.0056,.0085,.007,14)],{d:zd,k:10,m:'CUZ',s:'M10×1,25',t:'Standart'});
- BOLT('M8×25',[1,2].map(i=>[[g(i)[0],g(i)[1],g(i)[2]],zd]),{n:'Kaliper bağlama cıvatası',k:11});}
+ BOLT(front?'M8×25':'M8×20',(front?[1,2]:[1]).map(i=>[[g(i)[0],g(i)[1],g(i)[2]],front?zd:[0,0,-zd[2]]]),{n:'Kaliper bağlama cıvatası',k:11});}
 }
 /* ---------------- teker ---------------- */
 export function wheel(name,Cn,R,hw,rimR,nk,fr){
@@ -176,13 +178,13 @@ const hz=fr?.046:.052,br=fr?.010:.0100;
 BRG(fr?'6202-2RS':'6203-2RS',br*(fr?.75:.85),fr?.0145:.0165,.012,[[[o[0],o[1],hz-.008],Z],[[o[0],o[1],-hz+.008],Zn]],{n:'Teker rulmanı',int:1});
 P('Rulman ara burcu','Steel_Brushed',ring([o[0],o[1],-hz+.0145],Z,.0078,.0110,2*hz-.029,16),{d:'x+',m:'A60',s:`${((2*hz-.029)*1e3).toFixed(0)} mm`,int:1});
 SEAL(.0105,fr?.0145:.0165,.005,[[[o[0],o[1],hz-.0005],Z],[[o[0],o[1],-hz+.0005],Zn]],{n:'Göbek keçesi'});
-P('Aks burcu','Alu_Cast',ring(O,Y,.0101,.0145,fr?.027:.034,16),{at:[onDir([o[0],o[1],hz+.002],Z),onDir([o[0],o[1],-hz-.002],Zn)],d:['z+','z-'],k:9,m:'A60',s:'Ø20 iç'});
+P('Aks burcu','Alu_Cast',ring(O,Y,.0101,.0145,fr?.027:.029,16),{at:[onDir([o[0],o[1],hz+.002],Z),onDir([o[0],o[1],-hz-.002],Zn)],d:['z+','z-'],k:9,m:'A60',s:'Ø20 iç'});
 // disk
-const dz=fr?-.062:.072,DR=fr?.128:.11,ri=fr?.088:.074,n=fr?10:9;{const out=Array.from({length:n*8},(_,i)=>{const a=i/(n*8)*2*PI,r=DR-.006*(.5+.5*Math.cos(a*n));return[Cn.x+Math.cos(a)*r,Cn.y+Math.sin(a)*r]}),H=[[Cn.x,Cn.y,ri]];for(let i=0;i<n;i++)for(const [k,off] of[[.90,0],[.80,.35]]){const a=(i+.5+off)/n*2*PI;H.push(circ(Cn.x+Math.cos(a)*DR*k,Cn.y+Math.sin(a)*DR*k,.0036,6))}
+const dz=fr?-.062:.072,DR=fr?.128:.11,ri=fr?.088:.074,n=fr?10:9;{const out=Array.from({length:n*8},(_,i)=>{const a=i/(n*8)*2*PI,r=DR-.006*(.5+.5*Math.cos(a*n));return[Cn.x+Math.cos(a)*r,Cn.y+Math.sin(a)*r]}),H=[[Cn.x,Cn.y,ri+.0046]];for(let i=0;i<n;i++)for(const [k,off] of[[.90,0],[.80,.35]]){const a=(i+.5+off)/n*2*PI;H.push(circ(Cn.x+Math.cos(a)*DR*k,Cn.y+Math.sin(a)*DR*k,.0036,6))}
  P('Fren diski','Steel_Brushed',plate(out,dz-.002,dz+.002,.0004,H,12),{d:a0,k:10,m:'X30',s:`Ø${(DR*2e3).toFixed(0)}×4, dalga`});
  const st=[];for(let i=0;i<6;i++){const a=i/6*2*PI;st.push([.030,a-.52],[.036,a-.2],[ri+.004,a-.13],[ri+.004,a+.13],[.036,a+.2])}
  P('Disk göbeği (flanş)','Rim_Black',plate(st.map(([r,a])=>[Cn.x+Math.cos(a)*r,Cn.y+Math.sin(a)*r]),dz-.003,dz+.003,.0008,[[Cn.x,Cn.y,fr?.0235:.0245]]),{d:a0,k:9.5,m:'A60',s:'6 kollu'});
- P('Yüzer disk pimi','Steel_Brushed',cyl([ri+.001,0,-.004],[ri+.001,0,.004],.006,8,.001),{at:Array.from({length:6},(_,i)=>new T.Matrix4().makeRotationZ(i*PI/3).setPosition(Cn.x,Cn.y,dz)),d:a0,k:11,m:'X5',s:'Ø12×8',t:'Satın alma'});
+ P('Yüzer disk pimi','Steel_Brushed',cyl([ri+.0045,0,-.004],[ri+.0045,0,.004],.006,8,.001),{at:Array.from({length:6},(_,i)=>new T.Matrix4().makeRotationZ(i*PI/3).setPosition(Cn.x,Cn.y,dz)),d:a0,k:11,m:'X5',s:'Ø12×8',t:'Satın alma'});
  BOLT('M6×20',Array.from({length:6},(_,i)=>{const a=i*PI/3+PI/6*0;return[[Cn.x+Math.cos(a)*.0335,Cn.y+Math.sin(a)*.0335,dz+ds*.0032],[0,0,ds]]}),{n:'Disk cıvatası',soc:1,k:12});}
 P('Aks mili','Chrome',[cyl([o[0],o[1],fr?-.125:-.128],[o[0],o[1],fr?.125:.132],.0100,18),turned([o[0],o[1],fr?.121:.1205],Z,[[0,0],[.015,0],[.015,.007],[.013,.009],[0,.009]],6)],{d:'z+',k:30,m:'C42',s:fr?'Ø20×250, sert krom':'Ø20×260, sert krom'});
 NUT(18,[[[o[0],o[1],fr?-.1205:-.1205],Zn]],{n:'Aks somunu',k:31});
@@ -226,7 +228,7 @@ A('Kol mekanizması','y-',{k:2});
  P('Mekanizma iğneli rulmanı','Gear_Steel',ring(O,Z,.0053,.0071,.022,16),{at:[Tm(-.235,.308,-.011)],d:'z+',m:'C100',s:'HK 10×14×22',t:'Standart',int:1});
  BOLT('M10×60',[[[-.215,.385,.0272],Z],[[-.235,.308,.0272],Z]],{n:'Mekanizma cıvatası'});NUT(10,[[[-.215,.385,-.0272],Zn],[[-.235,.308,-.0272],Zn]],{n:'Mekanizma somunu'});}
 A('Arka fren','z+',{k:3});
-brake(RA,1.25,.088,.072,1,'Ø34',0);
+brake(RA,1.25,.092,.072,1,'Ø34',0);
 P('Arka fren hortumu','Rubber',tube([[-.69,.412,.106],[-.56,.425,.122],[-.35,.436,.122],[-.22,.46,.118],[-.115,.46,.118],[-.102,.40,.118]],.0036,22,6),{d:'y+',k:20,m:'EPDM',s:'DOT 4, 620 mm',t:'Satın alma'});
 P('Arka fren ana merkezi','Engine_Dark',[cyl([-.105,.345,.118],[-.102,.40,.118],.011,14),box([-.10,.385,.110],[.024,.034,.012],.002)],{d:'z+',k:21,m:'ALD',s:'Piston Ø12,7',t:'Satın alma'});
 P('Arka fren haznesi','Plate_White',body([[-.02,-.014,.014,.013,3],[.02,-.014,.014,.013,3]],4,14).rotateZ(PI/2).translate(-.115,.60,.118),{d:'y+',k:22,m:'PE',s:'20 ml',w:.0015,t:'Satın alma'});
@@ -259,7 +261,7 @@ A('Zincir ve dişliler','z-',{k:1});
  P('Ön dişli kapağı','Plastic_Black',plate(round([[-.055,.448],[-.115,.450],[-.135,.40],[-.125,.35],[-.045,.335]],.018),-.0965,-.0925,.001,[circ(-.075,.40,.010,10),circ(-.105,.41,.007,8)]),{d:'z-',k:20,m:'PA',s:'4 mm'});
  BOLT('M6×30',[[-.066,.440],[-.121,.425],[-.060,.350]].map(([x,y])=>[[x,y,-.0967],Zn]),{n:'Dişli kapak cıvatası',k:21});}
 A('Vites pedalı','z-',{k:2});
-P('Vites pedalı','Alu_Cast',[tube([[-.085,.305,-.121],[-.02,.300,-.126],[.04,.312,-.130],[.082,.325,-.130]],.0062,12,8),ring([-.085,.305,-.127],Z,.007,.0125,.013,14)],{d:null,m:'A60',s:'Dövme'});
+P('Vites pedalı','Alu_Cast',[tube([[-.085,.305,-.121],[-.02,.300,-.126],[.04,.312,-.130],[.082,.325,-.130]],.0062,12,8),ring([-.085,.305,-.127],Z,.007,.0125,.013,14)],{d:null,m:'A60',s:'Dövme',cut:[cyl([-.085,.305,-.135],[-.085,.305,-.110],.007,16,.0001)]});
 P('Vites pedal pabucu','Rubber',cyl([.084,.326,-.124],[.084,.326,-.158],.0085,12),{d:'z-',m:'NR',s:'Ø17×34',t:'Satın alma'});
 BOLT('M6×20',[[[-.099,.305,-.1205],[-1,0,0]]],{n:'Pedal sıkma cıvatası',soc:1});
 }

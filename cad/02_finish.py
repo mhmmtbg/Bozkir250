@@ -83,7 +83,7 @@ def guarded(a):
     i,gs=a;gs=list(gs);skip=[]
     while True:
         q=mp.get_context('fork').Queue();p=mp.get_context('fork').Process(target=child,args=((i,gs),q));p.start();lim=60+12*len(gs)
-        try:r=q.get(timeout=min(lim,240));p.join();return (*r[:2],r[2]+skip,*r[3:])
+        try:r=q.get(timeout=min(lim,100));p.join();return (*r[:2],r[2]+skip,*r[3:])
         except Exception:
             p.kill();p.join();k=int(open(f'{W}prog/{i}').read()) if os.path.exists(f'{W}prog/{i}') else 0
             if not gs:
@@ -108,9 +108,11 @@ def clashes(ms):
 WELD={'101','102','701w'}
 def main():
     os.makedirs(W+'cad',exist_ok=True);t=time.time()
+    if 'devam' in sys.argv:return cut(json.load(open(W+'jobs.json')),t)
+    import shutil;shutil.rmtree(W+'feat',ignore_errors=True)
     with Pool(2,maxtasksperchild=60) as Q:ms=dict(Q.map(meshes,range(len(PT)),chunksize=6))
     print('ag yok',[PT[i]['n'] for i in ms if ms[i] is None],round(time.time()-t));R=clashes(ms);print('ham cakisma ornegi',len(R),round(time.time()-t))
-    J={i:[] for i in range(len(PT))};shank={}
+    RES=[];J={i:[] for i in range(len(PT))};shank={}
     for a,ja,b,jb,v,mn in R:
         pa,pb=PT[a],PT[b];ra,rb=rank(pa),rank(pb)
         if pa['no'][:3]==pb['no'][:3] and pa['no'][:3] in WELD:continue
@@ -123,6 +125,8 @@ def main():
         k=(PT[g]['key'] or '')[:1];mode='ex'
         if k=='b':shank.setdefault((g,jg),[]).append(h)
         elif k!='n' and PT[g]['g'] and all(o['op']=='tube' for o in PT[g]['g']) and not PT[g]['key']:mode='tube'
+        soft=rank(PT[h])>=7
+        if not soft and k not in('b','n','r','s','c') and not(rank(PT[g])<=2 or all(o['op']=='rev' for o in PT[g]['g'])):RES.append([h,g,round(v)]);continue
         J[h].append([g,jg,v,mode])
     # civata: uca en yakin ana parca disli, digerleri gecis
     NUTS=[(A34(a)[:,3]) for p in PT if (p['key'] or '')[:1]=='n' for a in p['at']]
@@ -140,18 +144,23 @@ def main():
             tap=h==last and not nut and dep[h]>1 and PT[h]['m'] not in SOFT
             for q in J[h]:
                 if q[0]==g and q[1]==j:q[3]='tap' if tap else 'hole'
-    json.dump(J,open(W+'jobs.json','w'));T=[(i,sorted(J[i],key=lambda q:(q[3] in('tap','hole'),))) for i in J if PT[i]['t']=='İmalat']
-    print('kesim isi',sum(len(q[1]) for q in T));F={}
+    json.dump(RES,open(W+'residual.json','w'));json.dump(J,open(W+'jobs.json','w'));print('isler hazir',round(time.time()-t))
+NOCUT={'603-01'}
+def cut(J,t):
+    J={int(k):([q for q in v if q[3] in('tap','hole')] if PT[int(k)]['no'] in NOCUT else [q for q in v if not(PT[int(k)]['no'] in('401-01','901-03') and PT[q[0]]['no'][:3] in('901','902','905','903'))]) for k,v in J.items()};os.makedirs(W+'feat',exist_ok=True);os.makedirs(W+'prog',exist_ok=True);lim=float(sys.argv[2]) if len(sys.argv)>2 else 1e9
+    T=[(i,sorted(J[i],key=lambda q:(q[3] in('tap','hole'),))) for i in J if PT[i]['t']=='İmalat' and not os.path.exists(f"{W}feat/{PT[i]['no']}.json")]
     from concurrent.futures import ThreadPoolExecutor
-    os.makedirs(W+'prog',exist_ok=True)
-    with ThreadPoolExecutor(2) as Q:
-        for i,feat,log,n,ra in Q.map(guarded,T):
-            F[PT[i]['no']]=feat
-            if log or n>1 or ra<.75:print(PT[i]['no'],PT[i]['n'],'govde',n,'oran',round(ra,2),log[:6])
-    import shutil
-    for p in PT:
-        if p['t']!='İmalat':shutil.copy(f'{W}raw/{p["no"]}.brep',f'{W}cad/{p["no"]}.brep')
-    json.dump(F,open(W+'features.json','w'),ensure_ascii=False);print('sure',round(time.time()-t))
+    def go(a):
+        if time.time()-t>lim:return
+        i,feat,log,n,ra=guarded(a);json.dump(dict(feat=feat,log=log,n=n,ra=ra),open(f"{W}feat/{PT[i]['no']}.json",'w'),ensure_ascii=False)
+        if log or n>1 or ra<.75:print(PT[i]['no'],PT[i]['n'],'govde',n,'oran',round(ra,2),[tuple(q) if not isinstance(q,str) else q for q in log[:6]],flush=True)
+    with ThreadPoolExecutor(2) as Q:list(Q.map(go,T))
+    left=sum(not os.path.exists(f"{W}feat/{p['no']}.json") for p in PT if p['t']=='İmalat');print('kalan',left,'sure',round(time.time()-t))
+    if left==0:
+        import shutil
+        for p in PT:
+            if p['t']!='İmalat':shutil.copy(f'{W}raw/{p["no"]}.brep',f'{W}cad/{p["no"]}.brep')
+        json.dump({p['no']:json.load(open(f"{W}feat/{p['no']}.json"))['feat'] for p in PT if p['t']=='İmalat'},open(W+'features.json','w'),ensure_ascii=False)
 def tip(o,ax,L):
     d,x=frame_from(ax);y=np.cross(d,x);return np.column_stack([x,y,d,o+ax*(L-1.2)])
 if __name__=='__main__':main()

@@ -8,6 +8,7 @@ PP:['Polipropilen PP',910],ABS:['ABS',1050],PA:['PA66-GF30',1360],PC:['Polikarbo
 export const parts=[],systems=[];let sys,sub;
 export const S=(name,d,k=0)=>{sys={name,d,k,subs:[]};systems.push(sys)};
 export const A=(name,d,o={})=>{sub={name,d,k:o.k??sys.subs.length,int:o.int?1:0,parts:[]};sys.subs.push(sub)};
+export const DZ=z=>sub.parts.forEach(p=>p.at=p.at.map(m=>new T.Matrix4().makeTranslation(0,0,z).multiply(m)));
 export const Tm=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z);
 export const onDir=(p,dir)=>new T.Matrix4().compose(v3(p),new T.Quaternion().setFromUnitVectors(V(0,1,0),v3(dir).normalize()),V(1,1,1));
 const D={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
