@@ -165,7 +165,14 @@ def tube(o,notes,w):
             if vol(s)<0:s.Reverse()
             if valid(s) and .93*ex<vol(s)<1.08*ex:notes['boru']=(r*2*MM,w*MM);return s
         except Exception:pass
-    s=sweep(pts,r*MM,o['smooth'])
+    s=None
+    for alt in (pts,o['pts'],o['pts'][:-1:2]+[o['pts'][-1]],o['pts'][:-1:4]+[o['pts'][-1]],o['pts'][:-1:5]+[o['pts'][-1]]):
+        try:
+            s=sweep(alt,r*MM,o['smooth']);L=sum(math.dist(a,b) for a,b in zip(alt,alt[1:]))*MM
+            if valid(s) and .9<vol(s)/(math.pi*(r*MM)**2*L)<1.1:pts=alt;break
+            s=None
+        except Exception:s=None
+    if s is None:s=sweep(pts,r*MM,False)
     if w and w*MM<r*MM*.8:
         i=sweep(pts,(r-w)*MM,o['smooth']);c=BRepAlgoAPI_Cut(s,i).Shape()
         if valid(c) and vol(c)>0:notes['boru']=(r*2*MM,w*MM);return c

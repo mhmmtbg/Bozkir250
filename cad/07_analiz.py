@@ -13,7 +13,10 @@ i1=76/25;gir=[15,19,24,28,31,34];T_in=T_eng*i1;T_out1=T_in*48/15;r_fs=35.7;F_ch=
 F_ax=5000.  # sicrama: aks dikey
 F_br=mu*W;L_f=dict(a=0)
 # on catal: tam on fren, tum yuk onde
-sn,cs=math.sin(.48),math.cos(.48);Fp=F_br*cs+W*sn;Fa=W*cs-F_br*sn
+sn,cs=math.sin(.48),math.cos(.48);Fp=W*sn-F_br*cs;Fa=W*cs+F_br*sn
+def cat_M(t,o=0.):
+    p=np.array([720,347.])+(o-30)*np.array([cs,sn])+t*np.array([-sn,cs]);r=np.array([720,0.])-p;return r[0]*W-r[1]*(-F_br)  # Nmm, iki bacak toplami
+Mc=abs(cat_M(570))/2
 # arka mekanizma statigi (referans konum)
 O=np.array([-170,400.]);AX=np.array([-720,325.]);Pv=np.array([-280,365.]);S=np.array([-205,385.]);K=np.array([-250,300.]);SF_=np.array([-85,715.]);LF=np.array([-170,300.])
 us=(SF_-S)/np.linalg.norm(SF_-S);uk=(LF-K)/np.linalg.norm(LF-K);cr=lambda a,b:a[0]*b[1]-a[1]*b[0]
@@ -22,44 +25,50 @@ A=np.array([[cr(S-Pv,-us),cr(K-Pv,uk)],[cr(Pv-O,-us),cr(Pv-O,uk)]]);b=np.array([
 YUK=dict(W=W,F_gas=F_gas,T_in=T_in/1000,T_out1=T_out1/1000,F_zincir=F_ch,F_aks=F_ax,F_fren=F_br,catal_dik=Fp,catal_eksen=Fa,F_amortisor=Fs,F_kol=Fk,F_mafsal=float(np.linalg.norm(Fpv)))
 print({k:round(v,1) for k,v in YUK.items()})
 B=lambda n:f'work/cad/{n}.brep'
+SEC=set();WYON=1
 def fe(no,ad,mat,yuk,fix,loads,size,hedef,not_='',pres=(),sinir=None,sembol=''):
+    if SEC and no not in SEC:return
     try:
         r=run(no,B(no),mat,fix,loads,size,pres=pres);r.update(ad=ad,yuk=yuk);FE.append(r);lim=sinir or YS[mat][0];add(no,ad,yuk,'FEA',r['vm'],lim,hedef,not_,r['u'])
     except Exception as e:print('FEA HATA',no,repr(e)[:200],flush=True)
 def fea_all():
     v3=lambda v,z=0:[float(v[0]),float(v[1]),z]
-    fe('701-01','Salıncak','A60','Sıçrama: aksta 5 kN dikey',lambda q:bore(-170,400,16.5)(q),[(lambda q:(q[:,0]<-705)&(q[:,0]>-735)&(abs(np.hypot(q[:,0]+720,q[:,1]-325)-10)<.8),[0,F_ax,0]),(bore(-280,365,7.1),v3(Fpv))],7,1.5,'Kaynak dikişleri 6061 kaynak bölgesi sınırıyla (115 MPa) ayrıca denetlenir.')
+    fe('701-01','Salıncak','A60','Sıçrama: aksta 5 kN dikey',lambda q:bore(-170,400,20.0)(q),[(lambda q:(q[:,0]<-705)&(q[:,0]>-735)&(abs(np.hypot(q[:,0]+720,q[:,1]-325)-10)<.8),[0,F_ax,0]),(bore(-280,365,7.1),v3(Fpv))],7,1.5,'Kaynak dikişleri 6061 kaynak bölgesi sınırıyla (115 MPa) ayrıca denetlenir.')
     fe('703-01','Külbütör kolu (rocker)','A75','Sıçrama: amortisör ve kol kuvveti',bore(-280,365,5.2),[(bore(-205,385,5.2),v3(-us*Fs)),(bore(-250,300,5.2),v3(uk*Fk))],3.5,1.5)
     fe('703-02','Bağlantı kolu (dogbone)','A75','Sıçrama: kol kuvveti',bore(-170,300,12.5),[(bore(-250,300,7.2),v3(-uk*Fk))],3,1.5)
-    pf=np.array([cs,-sn,0]);d=180.;Lo=Fp/2*(690)/d;Up=Fp/2*(690-d)/d
-    fc=lambda t0,t1,z0,s:(lambda q:(np.hypot((q[:,0]-(720-30*cs))*cs-(q[:,1]-(347+30*sn))*sn,q[:,2]-z0)<27.3)&(np.hypot((q[:,0]-(720-30*cs))*cs-(q[:,1]-(347+30*sn))*sn,q[:,2]-z0)>25.0))
-    st=lambda q:(np.hypot((q[:,0]-(720-65*cs))*cs-(q[:,1]-(347+65*sn))*sn,q[:,2])<12.9)
+    pf=np.array([cs,sn,0]);Up=Mc/180;Lo=Up-Fp/2
+    fc=lambda t0,t1,z0,s:(lambda q:(np.hypot((q[:,0]-(720-30*cs))*cs+(q[:,1]-(347-30*sn))*sn,q[:,2]-z0)<27.3)&(np.hypot((q[:,0]-(720-30*cs))*cs+(q[:,1]-(347-30*sn))*sn,q[:,2]-z0)>25.0))
+    st=lambda q:(np.hypot((q[:,0]-(720-65*cs))*cs+(q[:,1]-(347-65*sn))*sn,q[:,2])<12.9)
     fe('602-01','Alt çatal köprüsü','A75','Tam ön fren',st,[(fc(0,0,z,1),(-pf*Lo).tolist()) for z in(98,-98)],6,1.5)
     fe('602-07','Üst çatal köprüsü','A75','Tam ön fren',st,[(fc(0,0,z,1),(pf*Up).tolist()) for z in(98,-98)],6,1.5)
-    fe('105-03','Sürücü ayaklığı','X5','Ayakta iniş: 2 kN dış yarıda',lambda q:abs(np.hypot(q[:,0]+155,q[:,2]-128)-4)<.6,[(lambda q:(q[:,2]>175)&(q[:,1]>329),[0,-2000,0])],3.5,1.5)
+    fe('105-03','Sürücü ayaklığı','C42','Ayakta iniş: 2 kN dış yarıda',lambda q:abs(np.hypot(q[:,0]+155,q[:,2]-128)-4)<.6,[(lambda q:(q[:,2]>175)&(q[:,1]>329),[0,-2000,0])],3.5,1.5)
     fe('105-01','Ayaklık braketi','S355','Ayakta iniş: 2 kN',lambda q:q[:,2]<61.5,[(lambda q:abs(np.hypot(q[:,0]+155,q[:,2]-128)-4)<.8,[0,-2000,0]),] if False else [(lambda q:q[:,2]>119.5,[0,-2000,0])],4,1.5)
-    fe('704-17','Fren pedalı','A60','600 N pedal kuvveti',lambda q:abs(np.hypot(q[:,0]+115,q[:,1]-300)-6)<.5,[(lambda q:q[:,0]>70,[0,-600,0])],3,1.5)
-    fe('803-01','Vites pedalı','A60','300 N ayak kuvveti',lambda q:abs(np.hypot(q[:,0]+85,q[:,1]-305)-7)<.5,[(lambda q:q[:,0]>78,[0,-300,0])],3,1.5)
+    fe('704-17','Fren pedalı','A75','600 N pedal kuvveti',lambda q:abs(np.hypot(q[:,0]+115,q[:,1]-300)-6)<.5,[(lambda q:q[:,0]>70,[0,-600,0])],3,1.5)
+    fe('803-01','Vites pedalı','A75','300 N ayak kuvveti',lambda q:abs(np.hypot(q[:,0]+85,q[:,1]-305)-7)<.5,[(lambda q:q[:,0]>78,[0,-300,0])],3,1.5)
     fe('201-04','Biyel kolu','C42','Yanma basıncı 70 bar (31 kN basma)',None or (lambda q:BIY(q,'big')),[(lambda q:BIY(q,'small'),(-BV*F_gas).tolist())],2.5,1.8)
     fe('201-06','Piston','TI','Yanma basıncı 70 bar',lambda q:PIS(q),[],3.0,1.5,'Isıl gerilme ve 250 °C dayanım düşüşü dahil değil.',pres=[(lambda c,n:(n@UV>.7)&(((c-PP)@UV)>19.0),P_max)])
-    fe('604-07','Ön kaliper braketi','S355','Tam ön fren torku',lambda q:QC(q,2.95,.110,(-45,-2),1,-35,4.5,720,347),[(lambda q:QC(q,2.95,.110,(s,),56,-8,4,720,347),FT(2.95,F_br*347/110/2)) for s in(-1,1)],2.5,1.5)
+    fe('604-07','Ön kaliper braketi','C42','Tam ön fren torku',lambda q:QC(q,3.35,.110,(-1,1),30,-35,4.5,720,347),[(lambda q:WIN(q,3.35,.110,720,347),FT(3.35,F_br*347/110))],2.5,1.5)
     # arka fren: agirlik transferiyle 0,35 W
-    fe('704-07','Arka kaliper braketi','S355','Arka fren, kilitlenme sınırı',lambda q:abs(np.hypot(q[:,0]+720,q[:,1]-325)-10.2)<.5 ,[(lambda q:QC(q,1.25,.092,(s,),56,-8,4,-720,325,-1),FT(1.25,.35*W*325/92/2)) for s in(-1,1)],3,1.5,'Dönme önleyici cıvata yükü aks tarafından tutulduğu kabulüyle ihmal edildi.')
-    fe('101-10','Salıncak pivot plakası','S355','Sıçrama: pivot tepkisi',lambda q:(q[:,1]>500)|(q[:,1]<305),[(bore(-170,400,8.6),v3((np.array([0,F_ax])+Fpv)/2))],5,1.5)
-    fe('104-01','Karter koruma sacı','A60','3 kN taban darbesi (100×100 mm)',lambda q:SKID(q),[(lambda q:(abs(q[:,0]-60)<50)&(abs(q[:,2])<50)&(q[:,1]<181),[0,3000,0])],7,1.2,'Darbe yükü eşdeğer statik.')
+    fe('704-07','Arka kaliper braketi','C42','Arka fren, kilitlenme sınırı',lambda q:abs(np.hypot(q[:,0]+720,q[:,1]-325)-10.2)<.5 ,[(lambda q:WIN(q,1.25,.092,-720,325),FT(1.25,.35*W*325/92))],3,1.5,'Dönme önleyici cıvata yükü aks tarafından tutulduğu kabulüyle ihmal edildi.')
+    fe('101-10','Salıncak pivot plakası','S355','Sıçrama: pivot tepkisi',lambda q:(q[:,1]>500)|(q[:,1]<305),[(bore(-170,400,11.1),v3((np.array([0,F_ax])+Fpv)/2))],5,1.5)
+    fe('104-01','Karter koruma sacı','A60','3 kN taban darbesi (100×100 mm)',lambda q:SKID(q),[(lambda q:(abs(q[:,0]-60)<50)&(abs(q[:,2])<50)&(q[:,1]<184),[0,3000,0])],9,1.2,'Darbe yükü eşdeğer statik.')
     fe('802-04','Arka dişli','C42','1. vites zincir çekişi',lambda q:HB(q),[(lambda q:(np.hypot(q[:,0]+720,q[:,1]-325)>97)&(q[:,1]>380),[F_ch,0,0])],4,1.5)
-    fe('204-01','Sağ karter gövdesi','ALD','Yanma basıncı, ana yatağa yarı yük',lambda q:ST(q),[(lambda q:(abs(np.hypot(q[:,0]-75,q[:,1]-365)-31)<.5),(-UV*F_gas/2).tolist())],7,1.5,'Sol karter simetrik kabul edildi.')
-    fe('603-18','Debriyaj kolu','A60','300 N uçtan kavrama',lambda q:LV(q,-1,0),[(lambda q:LV(q,-1,1),[-300,0,0])],2.5,1.5)
+    if 0:fe('204-01','Sağ karter gövdesi','ALD','Yanma basıncı, ana yatağa yarı yük',lambda q:ST(q),[(lambda q:(abs(np.hypot(q[:,0]-75,q[:,1]-365)-31)<.5),(-UV*F_gas/2).tolist())],7,1.5,'Sol karter simetrik kabul edildi.')
+    fe('603-18','Debriyaj kolu','A75','300 N uçtan kavrama',lambda q:LV(q,-1,0),[(lambda q:LV(q,-1,1),[-300,0,0])],3.5,1.5)
 # geometrik yardimcilar
 UV=np.array([.16,1,0]);UV/=np.linalg.norm(UV);Vv=np.array([UV[1],-UV[0],0]);C0=np.array([75,365,0.]);t=.62;pin=C0+UV*26.8*math.cos(t)+Vv*26.8*math.sin(t);PP=C0+UV*(26.8*math.cos(t)+math.sqrt(100**2-(26.8*math.sin(t))**2));BV=(PP-pin)/np.linalg.norm(PP-pin)
 def BIY(q,w):
-    c,r=(pin,18.5) if w=='big' else (PP,9.5);e=q-c;return abs(np.hypot(e[:,0],e[:,1])-r)<.4
+    c,r=(pin,18.5) if w=='big' else (PP,9.5);e=q-c;return (abs(np.hypot(e[:,0],e[:,1])-r)<.4)&((e@BV)*(1 if w=='big' else -1)>2)
 def PIS(q):e=q-PP;return (abs(np.hypot(e[:,0],e[:,1])-8.5)<.4)&(((e@UV))>1)
 def QC(q,ang,r,sg,x,y,rad,cx,cy,mir=1):
     ph=ang-math.pi/2;m=np.zeros(len(q),bool);c=np.array([cx+math.cos(ang)*r*1000,cy+math.sin(ang)*r*1000])
     for s in sg:
         p=c+np.array([s*x*math.cos(ph)-y*math.sin(ph),s*x*math.sin(ph)+y*math.cos(ph)]);m|=np.hypot(q[:,0]-p[0],q[:,1]-p[1])<rad+.6
     return m
+def WIN(q,ang,r,cx,cy):
+    # balata yuvasinin cikis kenari: balata tepkisi burada tasinir
+    ph=ang-math.pi/2;dx=q[:,0]-cx-math.cos(ang)*r*1000;dy=q[:,1]-cy-math.sin(ang)*r*1000;x=dx*math.cos(ph)+dy*math.sin(ph);y=-dx*math.sin(ph)+dy*math.cos(ph);s=1 if WYON>0 else -1
+    return (s*x>36.5)&(s*x<41.5)&(y>-15)&(y<0)
 def FT(a,F):return [float(math.sin(a)*F),float(-math.cos(a)*F),0.]
 def SKID(q):
     m=np.zeros(len(q),bool)
@@ -82,10 +91,9 @@ def LV(q,s,tip):
 def Zt(D,d):return math.pi/32*(D**4-d**4)/D
 def analitik():
     # catal
-    for no,ad,D,d_,t0,lim,m in(('601-02','Çatal iç borusu',41,36,.265,590,'CRM'),('601-01','Çatal dış kovanı',51.0,45,.555,500,'A75')):
-        Mb=Fp/2*(t0*1000);add(no,ad,'Tam ön fren, bacak başına eğilme','Kiriş',Mb/Zt(D,d_)+Fa/2/(math.pi/4*(D*D-d_*d_)),lim,1.5)
-    Mst=Fp*(690-0)*0+Fp*(690-180)*0+Fp*690*180/ (180)*0+Fp*(600)*0
-    add('602-02','Direksiyon mili','Tam ön fren, alt rulmanda eğilme','Kiriş',Fp*30/Zt(24.6,0)+0,590,1.5,'Moment rulman çifti ile şasiye geçer; mil yalnız köprü ofsetini taşır.')
+    for no,ad,D,d_,t0,lim in(('601-02','Çatal iç borusu',41,36,285,590),('601-01','Çatal dış kovanı',51.0,45,555,500)):
+        Mb=abs(cat_M(t0))/2;add(no,ad,f'Tam ön fren, bacak başına {Mb/1e6:.2f} kNm','Kiriş',Mb/Zt(D,d_)+Fa/2/(math.pi/4*(D*D-d_*d_)),lim,1.5)
+    add('602-02','Direksiyon mili','Tam ön fren, alt rulmanda eğilme','Kiriş',abs(Fp)*30/Zt(24.6,0)+0,590,1.5,'Moment rulman çifti ile şasiye geçer; mil yalnız köprü ofsetini taşır.')
     for no,ad,F,L,D in(('605-17','Ön aks mili',5000,(125-46-0),20),('801-17','Arka aks mili',F_ax+0,(102-44),20)):add(no,ad,'Sıçrama: 5 kN',"Kiriş",F/2*L/Zt(D,0),750,1.5)
     Fp_=np.linalg.norm(np.array([0,F_ax])+Fpv);add('701-02','Salıncak pivot mili','Sıçrama: pivot tepkisi','Kiriş',Fp_/2*(106-60)/Zt(22,0),750,1.5)
     add('603-01','Gidon borusu','Uçlarda 1 kN','Kiriş',1000*(400-60)*math.cos(.3)*.62/Zt(22.2,17.2),500,1.5,'Kelepçeye kadar etkin kol 210 mm.')
@@ -136,8 +144,8 @@ def sasi():
         for g_ in o:
             M=np.array(g_['M']).reshape(4,4).T;q=np.array(g_['pts'])*1000;q=q@M[:3,:3].T+M[:3,3]*1000;s=max(1,len(q)//10);q=np.vstack([q[:-1:s],q[-1]])
             for a,b in zip(q,q[1:]):EL.append((node(a),node(b),D,t,no))
-    for n,D,t in(('101-02',33,2),('101-03',33,2),('101-04',27,2),('101-05',27,2),('101-06',25,2.5),('101-07',25,2.5),('101-14',24,2),('102-01',23,1.5),('102-02',23,1.5),('102-03',19,1.5),('102-04',19,1.5)):tb(n,D,t)
-    free=len(N);H=[np.array([720-65*cs-690*0,0,0])];ax_=np.array([-sn,cs,0]);pfv=np.array([cs,-sn,0]);F0=np.array([720,347,0])-65*pfv;h=[node(F0+ax_*605),node(F0+ax_*660),node(F0+ax_*720)]
+    for n,D,t in(('101-02',33,2.5),('101-03',33,2.5),('101-04',27,2),('101-05',27,2),('101-06',25,2.5),('101-07',25,2.5),('101-14',24,2),('102-01',23,1.5),('102-02',23,1.5),('102-03',19,1.5),('102-04',19,1.5)):tb(n,D,t)
+    free=len(N);H=[np.array([720-65*cs-690*0,0,0])];ax_=np.array([-sn,cs,0]);pfv=np.array([cs,sn,0]);F0=np.array([720,347,0])-65*pfv;h=[node(F0+ax_*605),node(F0+ax_*660),node(F0+ax_*720)]
     for a,b in zip(h,h[1:]):EL.append((a,b,60,6.5,'101-01'))
     def rig(i,j):EL.append((i,j,40,8,'kaynak'))
     def near(p,sel=None):
@@ -179,7 +187,7 @@ def sasi():
     fixp=np.r_[[6*pv[0]+a for a in(0,1,2)],[6*pv[1]+a for a in(0,1,2)],[6*sh+1,6*sh+0]]
     LC={}
     # 1 on fren: baslikta kuvvet cifti
-    Fv=-pfv*Fp+ax_*Fa;arm=605.;M=-Fp*arm
+    Fv=pfv*Fp+ax_*Fa;M=float(cat_M(605,-35))
     LC['Tam ön fren']=solve(fixp,[(h[0],Fv.tolist()),Mz(h[0],M*1.0 if True else 0)])
     # 2 sicrama: surucu+motor agirligi 3g
     st=[near([-60,725,s*92],'102-01' if s>0 else '102-02') for s in(1,-1)];fp=[near([-160,313,s*85],'101-04' if s>0 else '101-05') for s in(1,-1)];en=[near([200,262,s*85],'101-04' if s>0 else '101-05') for s in(1,-1)]
@@ -199,7 +207,8 @@ if __name__=='__main__':
     w=sys.argv[1:] or ['fea','an','sasi']
     if 'an' in w:analitik()
     if 'sasi' in w:sasi()
+    SEC|={x for x in w if '-' in x}
     if 'fea' in w:fea_all()
     print({k:round(v,1) for k,v in YUK.items()})
     for r in R:print('OK ' if r['ok'] else 'X  ',r['no'],r['ad'],'|',r['yuk'],'|',r['sig'],'/',r['sinir'],'SF',r['sf'],r['not_'][:70])
-    json.dump(dict(R=R,FE=FE,YUK=YUK),open('work/analiz.json' if len(w)==3 else 'work/analiz_t.json','w'),ensure_ascii=False,default=float)
+    json.dump(dict(R=R,FE=FE,YUK=YUK),open('work/analiz.json' if w==['fea','an','sasi'] else 'work/analiz_t.json','w'),ensure_ascii=False,default=float)

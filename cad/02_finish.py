@@ -14,7 +14,16 @@ def load(no,d=ST):
     s=TopoDS_Shape();BRepTools.Read_s(s,f'{W}{d}/{no}.brep',BRep_Builder());return s
 def A34(a):
     A=np.array(a).reshape(4,4).T[:3].copy();A[:,3]*=1000;return A
+# (kesilen, kesen): tasarim geregi yuva/agizlama. ':d' donen parca, cevresinde 1 mm bosluk
+FORCE={}
+for x in '''205-02<202-09:d 204-01<202-14:d 204-01<206-02 205-02<206-02 204-01<203-06 205-02<203-06 211-02<203-06 205-02<212-01 213-08<205-02 213-08<206-02 213-08<208-04 208-09<208-04 207-02<208-04
+207-02<207-08 207-02<208-01 207-02<208-02 206-02<206-07 204-01<204-03 204-01<203-09 208-06<208-01 208-06<208-02 205-02<205-01 204-01<205-01 206-02<206-08 206-02<213-07 205-02<213-07 204-01<206-01 205-02<206-01 213-08<206-01
+211-14<211-13:d 211-05<209-05:d 211-05<704-13 701-07<701-01 701-08<701-01 704-07<701-01 205-02<701-01 104-01<103-01 104-01<103-02 103-01<101-04 103-02<101-05 103-04<101-07 105-01<101-04 105-02<101-05 106-02<106-03
+101-15<102-01 101-15<102-02 102-03<101-17 102-04<101-18 102-03<101-22 102-01<101-17 102-02<101-18 102-03<101-02 102-04<101-03 105-08<102-03 105-09<102-04 302-10<105-08 603-02<603-01 603-03<603-01 604-07<604-01 704-07<704-01
+301-02<301-04 603-29<603-01 603-30<603-01 604-18<604-14 501-07<101-06 501-08<101-07 902-09<501-03 902-10<501-04 902-09<501-07 902-10<501-08 602-07<603-02 704-18<704-17 1004-23<603-03'''.split():
+    a,b=x.split('<');b,_,m=b.partition(':');FORCE[a,b]='don' if m else 'ex'
 def rank(p):
+    if p['no'] in('206-05','206-06'):return 2
     k=(p['key'] or '')[:1]
     if k in('b','n'):return 0
     if k in('r','s','c') or p['t']=='Standart':return 1
@@ -74,11 +83,13 @@ def work(a):
                 if mode=='cb' or mode=='tapcb':q.append(cylinder(o,-ax,1.15*d+.3,d*1.1+30 if False else d*1.1));feat.append(dict(t='cb',d=2.3*d+.6,p=o.tolist(),a=ax.tolist()))
             elif k=='n':
                 d=float(re.match(r'n([\d.]+)',p['key'])[1]);o=M[:,3];ax=M[:,1];q=[cylinder(o,ax,1.15*d+.3,d*.95)]
-            elif mode=='tube':
+            elif mode=='don':
+                vv=tess(load(p['no']),.5)[0];vv=vv@M[:,:3].T+M[:,3];c=(vv.min(0)+vv.max(0))/2;r_=np.hypot(vv[:,0]-c[0],vv[:,1]-c[1]).max()+1;q=[cylinder([c[0],c[1],vv[:,2].min()-.7],[0,0,1],r_,np.ptp(vv[:,2])+1.4)]
+            elif mode in('tube','dolu'):
                 n={};q=[]
                 for o in p['g']:
                     if o['op']!='tube':continue
-                    c=(5 if h['no']=='401-01' else 1.5)/1000;oo={**o,'r':[x+c for x in o['r']] if isinstance(o['r'],list) else o['r']+c}
+                    c=0 if mode=='dolu' else (5 if h['no']=='401-01' else 1.5)/1000;oo={**o,'r':[x+c for x in o['r']] if isinstance(o['r'],list) else o['r']+c}
                     q.append(tr(trsf(mktube(oo,n,0),o['M']),M))
             else:
                 q=[tr(load(p['no']),M)]
@@ -95,7 +106,7 @@ def work(a):
         except Exception as e:log.append((p['no'],p['n'],repr(e)[:60]))
     B=solids(s);
     if len(B)>1:
-        vs=[vol(b) for b in B];mx=max(vs);keep=[b for b,x in zip(B,vs) if x>.04*mx]
+        vs=[vol(b) for b in B];mx=max(vs);keep=[b for b,x in zip(B,vs) if x>(.3 if h['no'] in('103-01','103-02','701-10','905-03') else .04)*mx]
         if len(keep)<len(B):s=keep[0] if len(keep)==1 else compound(keep)
     BRepTools.Write_s(s,f'{W}cad/{h["no"]}.brep');return i,feat,log,len(solids(s)),vol(s)/v0
 def child(a,q):q.put(work(a))
@@ -128,16 +139,34 @@ def clashes(ms):
             if v>3:R.append((M[a][0],M[a][1],M[b][0],M[b][1],float(v),float(min(M[a][5],M[b][5]))))
     return R
 WELD={'101','102','701w'}
+def artimli(J):
+    # is listesi ve ham katilari degismeyen parcalarin onceki sonucunu geri al
+    import shutil
+    if not os.path.exists(W+'jobs_eski.json') or not os.path.isdir(W+'feat_eski'):return
+    O=json.load(open(W+'jobs_eski.json'));os.makedirs(W+'feat',exist_ok=True);n=0;mt=lambda f:os.path.getmtime(f) if os.path.exists(f) else 0
+    for i,p in enumerate(PT):
+        f=f"{W}feat_eski/{p['no']}.json";c=mt(f"{W}cad/{p['no']}.brep")
+        if p['t']!='İmalat' or not os.path.exists(f):continue
+        k=lambda L:sorted((q[0],q[1],q[3]) for q in L)
+        if k(J[i])!=k(O.get(str(i),[])) or mt(f"{W}raw/{p['no']}.brep")>c or any(mt(f"{W}raw/{PT[q[0]]['no']}.brep")>c for q in J[i]):continue
+        shutil.copy(f,W+'feat/');n+=1
+    print('degismeyen',n)
 def main():
     os.makedirs(W+'cad',exist_ok=True);t=time.time()
     if 'devam' in sys.argv:return cut(json.load(open(W+'jobs.json')),t)
-    import shutil;shutil.rmtree(W+'feat',ignore_errors=True)
+    import shutil;os.path.isdir(W+'feat') and shutil.rmtree(W+'feat_eski',ignore_errors=True);shutil.copy(W+'jobs.json',W+'jobs_eski.json') if os.path.exists(W+'jobs.json') and os.path.isdir(W+'feat') else None;shutil.move(W+'feat',W+'feat_eski') if os.path.isdir(W+'feat') else None
     with Pool(2,maxtasksperchild=60) as Q:ms=dict(Q.map(meshes,range(len(PT)),chunksize=6))
     print('ag yok',[PT[i]['n'] for i in ms if ms[i] is None],round(time.time()-t));R=clashes(ms);print('ham cakisma ornegi',len(R),round(time.time()-t))
     RES=[];J={i:[] for i in range(len(PT))};shank={}
     for a,ja,b,jb,v,mn in R:
         pa,pb=PT[a],PT[b];ra,rb=rank(pa),rank(pb)
-        if pa['no'][:3]==pb['no'][:3] and pa['no'][:3] in WELD:continue
+        if pa['no'][:3]==pb['no'][:3] and pa['no'][:3] in WELD and (pa['no'],pb['no']) not in FORCE and (pb['no'],pa['no']) not in FORCE:continue
+        fo=FORCE.get((pa['no'],pb['no'])) or FORCE.get((pb['no'],pa['no']))
+        if fo:
+            h,jh,g,jg=(a,ja,b,jb) if (pa['no'],pb['no']) in FORCE else (b,jb,a,ja)
+            if fo=='ex' and PT[g]['w'] and PT[g]['g'][0]['op']=='tube':fo='dolu'
+            if jh==0:J[h].append([g,jg,v,fo])
+            continue
         va,vb=[np.ptp(ms[q][0],0).prod() for q in(a,b)]
         if ra>rb or (ra==rb and va>=vb):h,jh,g,jg=a,ja,b,jb
         else:h,jh,g,jg=b,jb,a,ja
@@ -167,7 +196,7 @@ def main():
             tap=h==last and not nut and dep[h]>1 and PT[h]['m'] not in SOFT
             for q in J[h]:
                 if q[0]==g and q[1]==j:q[3]='tap' if tap else 'hole'
-    json.dump(RES,open(W+'residual.json','w'));json.dump(J,open(W+'jobs.json','w'));print('isler hazir',round(time.time()-t))
+    json.dump(RES,open(W+'residual.json','w'));json.dump(J,open(W+'jobs.json','w'));print('isler hazir',round(time.time()-t));artimli(J)
 NOCUT={'603-01'}
 def cut(J,t):
     J={int(k):([q for q in v if q[3] in('tap','hole')] if PT[int(k)]['no'] in NOCUT else [q for q in v if not(PT[int(k)]['no'] in('401-01','901-03') and PT[q[0]]['no'][:3] in('901','902','905','903'))]) for k,v in J.items()};os.makedirs(W+'feat',exist_ok=True);os.makedirs(W+'prog',exist_ok=True);lim=float(sys.argv[2]) if len(sys.argv)>2 else 1e9

@@ -97,7 +97,13 @@ def hlr(s,d,x,defl,hidden=True,limit=25):
     v=edges_pl(h.VCompound(),defl)+edges_pl(h.OutLineVCompound(),defl);t=edges_pl(h.Rg1LineVCompound(),defl)
     return v,t,(edges_pl(h.HCompound(),defl)+edges_pl(h.OutLineHCompound(),defl) if hidden else [])
 def polyhlr(s,d,x,defl,hidden=False):
-    BRepMesh_IncrementalMesh(s,max(defl*2,.1),False,.35,True)
+    for dd in(max(defl*2,.1),.23,.4,.07,.8):
+        try:
+            BRepTools.Clean_s(s);BRepMesh_IncrementalMesh(s,dd,False,.35,True);return polyhlr1(s,d,x,defl)
+        except TO:raise
+        except Exception as e:er=e
+    raise er
+def polyhlr1(s,d,x,defl):
     pr=HLRAlgo_Projector(gp_Ax2(gp_Pnt(0,0,0),gp_Dir(*d),gp_Dir(*x)));a=HLRBRep_PolyAlgo();a.Load(s);a.Projector(pr);a.Update();h=HLRBRep_PolyHLRToShape();h.Update(a)
     return edges_pl(h.VCompound(),defl)+edges_pl(h.OutLineVCompound(),defl),edges_pl(h.Rg1LineVCompound(),defl),[]
 def nfaces(s):

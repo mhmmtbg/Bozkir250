@@ -4,11 +4,21 @@ E_={'A60':(69000,.33),'A75':(71700,.33),'ALD':(74000,.33),'S355':(210000,.3),'C4
 def run(name,brep,mat,fix,loads,size,wd='work/fea/',pres=()):
     """fix/pres/loads: secici(xyz)->mask; loads: (secici,[Fx,Fy,Fz]); pres: (secici_ucgen(merkez,normal),MPa)"""
     import gmsh
-    os.makedirs(wd,exist_ok=True);gmsh.initialize();gmsh.option.setNumber('General.Terminal',0);gmsh.model.occ.importShapes(brep);gmsh.model.occ.synchronize()
-    for k,v in(('Mesh.MeshSizeMax',size),('Mesh.MeshSizeMin',size*.25),('Mesh.MeshSizeFromCurvature',14),('Mesh.ElementOrder',2),('Mesh.SecondOrderLinear',1),('Mesh.Algorithm3D',1),('Mesh.Optimize',1)):gmsh.option.setNumber(k,v)
-    gmsh.model.mesh.generate(3);t,xyz,_=gmsh.model.mesh.getNodes();xyz=xyz.reshape(-1,3);ix={int(a):i for i,a in enumerate(t)}
-    et,_,en=gmsh.model.mesh.getElements(3);T=np.array([ix[int(a)] for a in en[list(et).index(11)]]).reshape(-1,10)
-    st,_,sn=gmsh.model.mesh.getElements(2);S=np.array([ix[int(a)] for a in sn[list(st).index(9)]]).reshape(-1,6);gmsh.finalize()
+    os.makedirs(wd,exist_ok=True);err=None
+    for k_,(f_,alg,heal) in enumerate(((1,1,0),(.8,1,1),(.65,10,1),(1.25,1,1),(.5,1,1))):
+        if gmsh.isInitialized():gmsh.finalize()
+        gmsh.initialize();gmsh.option.setNumber('General.Terminal',0)
+        try:
+            gmsh.model.occ.importShapes(brep)
+            if heal:gmsh.model.occ.healShapes(tolerance=.02)
+            gmsh.model.occ.synchronize();sz=size*f_
+            for k,v in(('Mesh.MeshSizeMax',sz),('Mesh.MeshSizeMin',sz*.25),('Mesh.MeshSizeFromCurvature',14),('Mesh.ElementOrder',2),('Mesh.SecondOrderLinear',1),('Mesh.Algorithm3D',alg),('Mesh.Optimize',1)):gmsh.option.setNumber(k,v)
+            gmsh.model.mesh.generate(3);t,xyz,_=gmsh.model.mesh.getNodes();xyz=xyz.reshape(-1,3);ix={int(a):i for i,a in enumerate(t)}
+            et,_,en=gmsh.model.mesh.getElements(3);T=np.array([ix[int(a)] for a in en[list(et).index(11)]]).reshape(-1,10)
+            st,_,sn=gmsh.model.mesh.getElements(2);S=np.array([ix[int(a)] for a in sn[list(st).index(9)]]).reshape(-1,6);gmsh.finalize();break
+        except Exception as e:err=e
+    else:
+        gmsh.finalize();raise err
     used=np.unique(T);re=-np.ones(len(xyz),int);re[used]=np.arange(len(used));xyz=xyz[used];T=re[T];S=re[S];S=S[(S>=0).all(1)]
     a,b,c=xyz[S[:,0]],xyz[S[:,1]],xyz[S[:,2]];nn=np.cross(b-a,c-a)/2;ar=np.linalg.norm(nn,axis=1);cen=(a+b+c)/3;w=np.zeros(len(xyz))
     for k in(3,4,5):np.add.at(w,S[:,k],ar/3)

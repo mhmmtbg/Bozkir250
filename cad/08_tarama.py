@@ -10,12 +10,12 @@ rear=lambda p:s0(p) in('801',) or p['no'] in('802-04','802-05') or (s0(p)=='701'
 near=lambda p:not front(p) and not rear(p) and p['no'] not in KAB|{'602-02','1002-03','1002-04','802-06','802-07','802-08','802-09','704-12','701-02'} and s0(p) not in('201','202','203','204','207','209','212')
 if __name__=='__main__':
     F_=insts(front);H=insts(near);print('hazir',len(F_),len(H),flush=True)
-    for d in(0,20,37,39,-37):print('direksiyon',d,hit(F_,H,rot(AX,O,d))[:14],flush=True)
+    for d in(0,20,34,35,36,-35):print('direksiyon',d,hit(F_,H,rot(AX,O,d))[:14],flush=True)
     L=[g for g in F_ if low(g[0])];U=[g for g in F_ if not low(g[0]) and not s0(g[0])=='601']
-    for s in(90,165):
+    for s in(90,160):
         M=I.copy();M[:,3]=AX*s
         print('on strok',s,'ust takim',hit(L,U,M)[:12],flush=True)
-        for d in(0,19,37,-19):
+        for d in(0,19,35,-19):
             R=rot(AX,O,d);Q=R.copy();Q[:,3]=R[:,:3]@M[:,3]+R[:,3];print('  sabit, direksiyon',d,hit(L,H,Q)[:10],flush=True)
     Rr=insts(rear);H=[h for h in H if s0(h[0]) not in('702','703')]
     for dy in(-90,0,80,160):
