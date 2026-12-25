@@ -157,6 +157,14 @@ def tube(o,notes,w):
     pts=o['pts'];
     if o['smooth'] and len(pts)>16:
         k=max(1,len(pts)//14);pts=pts[:-1:k]+[pts[-1]]
+    if w and w*MM<r*MM*.8:
+        try:
+            q=clean([np.array(a)*MM for a in pts],1e-3);path=wire([edge(q[0],q[1])] if len(q)==2 else [spline(q)]);t,x=frame_from(q[1]-q[0]) if len(q)==2 else frame_from(tangent0(path))
+            cw=lambda R:wire([BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(P(q[0]),gp_Dir(*t)),R)).Edge()]);f=BRepBuilderAPI_MakeFace(gp_Pln(P(q[0]),gp_Dir(*t)),cw(r*MM));f.Add(TopoDS.Wire_s(cw((r-w)*MM).Reversed()))
+            m=BRepOffsetAPI_MakePipe(path,f.Face());m.Build();s=m.Shape();L=sum(np.linalg.norm(b-a) for a,b in zip(q,q[1:]));ex=math.pi*((r*MM)**2-((r-w)*MM)**2)*L
+            if vol(s)<0:s.Reverse()
+            if valid(s) and .93*ex<vol(s)<1.08*ex:notes['boru']=(r*2*MM,w*MM);return s
+        except Exception:pass
     s=sweep(pts,r*MM,o['smooth'])
     if w and w*MM<r*MM*.8:
         i=sweep(pts,(r-w)*MM,o['smooth']);c=BRepAlgoAPI_Cut(s,i).Shape()
@@ -166,7 +174,7 @@ def sect(sec,cs):
     return wire(poly_edges(sec,cs))
 def loft_solid(S):
     n=len(S[0]);m=[any(x) for x in zip(*[corners(s) for s in S])]
-    for ruled in ([True] if len(S)==2 else [False,True]):
+    for ruled in ([True] if len(S)<=4 else [False,True]):
         try:
             t=BRepOffsetAPI_ThruSections(True,ruled,1e-3)
             for s in S:
@@ -205,6 +213,14 @@ def loft(o,notes,w=0):
             i=loft_solid(inset_sections(S,w*MM));c=BRepAlgoAPI_Cut(s,i).Shape()
             if valid(c) and vol(c)<vol(s)*.95 and vol(i)<vol(s):notes['kabuk']=w*MM;return c
         except Exception:pass
+        for q in(1,.8): # yedek: kesitleri merkeze gore kucult
+            try:
+                I=[]
+                for z in inset_sections(S,w*MM)[:1]+S[1:-1]+inset_sections(S,w*MM)[-1:]:
+                    a=np.array(z);c=(a.max(0)+a.min(0))/2;h=(a.max(0)-a.min(0))/2;f=np.where(h>w*MM*2,(h-w*MM/q)/np.maximum(h,1e-9),1);I.append([c+(p-c)*f for p in a])
+                i=loft_solid(I);c=BRepAlgoAPI_Cut(s,i).Shape()
+                if valid(c) and vol(c)<vol(s)*.9:notes['kabuk']=w*MM;return c
+            except Exception:pass
         notes['dolu']=1
     return s
 def prim(o,notes):
@@ -233,11 +249,20 @@ def compound(ss):
     c=TopoDS_Compound();b=BRep_Builder();b.MakeCompound(c)
     for s in ss:b.Add(c,s)
     return c
+def fuse1(A,B,fz=1e-3):
+    a,b=TopTools_ListOfShape(),TopTools_ListOfShape();a.Append(A);[b.Append(x) for x in B];f=BRepAlgoAPI_Fuse();f.SetArguments(a);f.SetTools(b);f.SetFuzzyValue(fz);f.Build();return f.Shape()
 def fuse(ss):
     if len(ss)==1:return ss[0]
-    a,b=TopTools_ListOfShape(),TopTools_ListOfShape();a.Append(ss[0])
-    for s in ss[1:]:b.Append(s)
-    f=BRepAlgoAPI_Fuse();f.SetArguments(a);f.SetTools(b);f.SetFuzzyValue(1e-3);f.SetRunParallel(True);f.Build();return f.Shape()
+    ss=sorted(ss,key=lambda s:-abs(vol(s)))
+    if len(ss)>30:return fuse1(ss[0],ss[1:])
+    r=ss[0]
+    for s in ss[1:]: # tek tek: toplu birlestirme karterde hacim kaybediyordu
+        v=vol(r)
+        for fz in(1e-3,1e-2):
+            q=fuse1(r,[s],fz)
+            if valid(q) and v*.9995<=vol(q)<=v+abs(vol(s))*1.001:r=q;break
+        else:r=compound([r,s])
+    return r
 def build(p):
     notes={};ss=[]
     for o in p['g']:

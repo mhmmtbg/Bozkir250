@@ -4,6 +4,7 @@ import numpy as np
 from solid import *
 import importlib
 fin=importlib.import_module('02_finish')
+from clash import tess
 from OCP.HLRBRep import HLRBRep_Algo,HLRBRep_HLRToShape,HLRBRep_PolyAlgo,HLRBRep_PolyHLRToShape
 from OCP.HLRAlgo import HLRAlgo_Projector
 from OCP.BRepAdaptor import BRepAdaptor_Curve,BRepAdaptor_Surface
@@ -132,7 +133,7 @@ def main_axes(p,s):
         if best is None or v>best[0]:best=(v,o)
     o=best[1];M=np.array(o['M']).reshape(4,4).T[:3,:3]
     if o['op']=='rev':
-        d=M@np.array(o['dir']);d/=np.linalg.norm(d);d=d if d[np.argmax(abs(d))]>0 else -d;Z=np.array([0,0,1.]) if abs(d[2])<.7 else np.array([1.,0,0]) if abs(d[0])<.7 else np.array([0,1.,0]);Z=Z-d*(Z@d);Z/=np.linalg.norm(Z);return 'rev',np.array([d,np.cross(Z,d),Z]),o
+        d=M@np.array(o['dir'],float);d=d/1.0;d/=np.linalg.norm(d);d=d if d[np.argmax(abs(d))]>0 else -d;Z=np.array([0,0,1.]) if abs(d[2])<.7 else np.array([1.,0,0]) if abs(d[0])<.7 else np.array([0,1.,0]);Z=Z-d*(Z@d);Z/=np.linalg.norm(Z);return 'rev',np.array([d,np.cross(Z,d),Z]),o
     if o['op']=='ext':
         n=M@np.array([0,0,1.]);n/=np.linalg.norm(n);b=np.array([[a,b,0] for a,b in o['pts']])@M.T;c=b-b.mean(0)
         best=None
@@ -178,18 +179,40 @@ def draw(no):
     for h in cyl:h['o3']=h['o']+h['d']*h['v'][0];h['w']=np.linalg.norm(1)*0+R.T@h['o3'];h['dw']=R.T@h['d']
     A0=fin.A34(p['at'][0]);
     for h in cyl:h['w']=A0[:,:3]@h['w']+A0[:,3];h['dw']=A0[:,:3]@h['dw']
-    AW,AH=236,205;gx,gy=30,26;k=next((q for q in SC if D[0]*q+D[2]*q+gx+22<=AW and D[1]*q+D[2]*q+gy+20<=AH),SC[-1])
+    AW,AH=236,205;gx,gy=30,26
+    if kind=='rev' and any(abs(h['d'][0])<.99 for h in cyl):gy=26+6*min(9,len({round(z,1) for h in cyl if abs(h['d'][0])>.999 for z in h['v']}))
+    k=next((q for q in SC if D[0]*q+D[2]*q+gx+22<=AW and D[1]*q+D[2]*q+gy+20<=AH),SC[-1])
     sh=Sheet();defl=.12/k if k<1 else .05
-    poly=nf>170 or 'birlesik' in str(NOTES.get(no,{})) or kind in('loft','tube') and nf>40
+    poly=FORCE or nf>170 or 'birlesik' in str(NOTES.get(no,{})) or kind in('loft','tube') and nf>40
     # kesit gerekli mi
     ic=[h for h in cyl if h['in']]
     sec=(kind=='rev' and (ic or NOTES.get(no,{}).get('kabuk'))) or (kind=='ext' and any(h for h in ic if abs(h['d'][0])>.99)) and nf<170
     w,hh,dp=D*k;X0=25+(AW-(w+dp+gx))/2+6;Yt=282-(AH-(hh+dp+gy))/2-8;Fx,Fy=X0,Yt-hh   # on gorunus sol alt
     Lx,Ly=Fx+w+gx,Fy;Tx,Ty=Fx,Fy-gy-dp
-    f2=lambda q:(q[:,0]-S0[0],q[:,1]-S0[1])
+    VF,VL,VT=(Fx,Fy),(Lx,Ly),(Tx,Ty)
+    SV,SF=tess(s,max(.2,.3/k));DR={}
+    def sil(ax,org,mn): # siluet denetimi: eksik dis hatti agdan tamamla
+        try:
+            q=np.column_stack(ax)[SF];a=(q[:,1,0]-q[:,0,0])*(q[:,2,1]-q[:,0,1])-(q[:,2,0]-q[:,0,0])*(q[:,1,1]-q[:,0,1]);q=q[abs(a)>1e-4]
+            U=unary_union([Polygon(t).buffer(.02,join_style=2) for t in q]).simplify(.08/k);B=U.boundary;L=[LineString(x) for x in DR.get(id(org),[]) if len(x)>1]
+            cv=B.intersection(unary_union(L).buffer(.7/k)).length/B.length if L else 0;COV.append(round(cv,2))
+            if cv<.93:
+                M=B.difference(unary_union(L).buffer(.5/k)) if L else B
+                for g in getattr(M,'geoms',[M]):
+                    if g.length*k>.6:sh.poly((np.array(g.coords)-mn)*k+org,'gor')
+        except Exception as ex:COV.append(-1)
+    COV=[]
     def put(v,org,mn,lay):
+        if lay=='gor':DR.setdefault(id(org),[]).extend(v)
+        hi=mn+np.array([D[0] if org is not VL else D[2],D[2] if org is VT else D[1]])+.3;lo=mn-.3
         for q in v:
-            if len(q)>1 and np.ptp(q,0).max()*k>.05:sh.poly((q-mn)*k+org,lay)
+            if len(q)<2 or np.ptp(q,0).max()*k<=.05:continue
+            ok=((q>=lo)&(q<=hi)).all(1);i=0
+            while i<len(q): # HLR artigi: parca sinirinin disina tasan cizgiyi at
+                j=i
+                while j<len(q) and ok[j]:j+=1
+                if j-i>1:sh.poly((q[i:j]-mn)*k+org,lay)
+                i=j+1
     body=s;cz=None
     if sec:
         ax0=[h for h in ic if abs(h['d'][0])>.99] or None;cz=(ax0[0]['o'][2] if ax0 else (S0[2]+S1[2])/2)
@@ -197,7 +220,8 @@ def draw(no):
         if valid(c) and vol(c)>0:body=c
         else:sec=False
     hid=nf<90 and not poly
-    v,t,h_=view(body,(0,0,1),(1,0,0),defl,hid and not sec,poly);mn=np.array([S0[0],S0[1]]);put(t,(Fx,Fy),mn,'ince');put(h_,(Fx,Fy),mn,'giz');put(v,(Fx,Fy),mn,'gor')
+    v,t,h_=view(body,(0,0,1),(1,0,0),defl,hid and not sec,poly);mn=np.array([S0[0],S0[1]]);put(t,(Fx,Fy),mn,'ince');put(h_,(Fx,Fy),mn,'giz');put(v,VF,mn,'gor')
+    if not sec:sil((SV[:,0],SV[:,1]),VF,mn)
     if sec:
         pl=BRepBuilderAPI_MakeFace(gp_Pln(gp_Pnt(0,0,cz),gp_Dir(0,0,1)),S0[0]-9,S1[0]+9,S0[1]-9,S1[1]+9).Face()
         try:
@@ -223,9 +247,9 @@ def draw(no):
         except Exception as ex:pass
         sh.text(Fx+w/2,Fy+hh+(16 if kind=='rev' else 5),f'KESİT A–A',3,'c',b=1)
     # soldan gorunus (sagda) ve ustten gorunus (altta)
-    v,t,h_=view(s,(-1,0,0),(0,0,1),defl,hid,poly);mnL=np.array([S0[2],S0[1]]);v,t,h_=[[q for q in g] for g in(v,t,h_)];put(t,(Lx,Ly),mnL,'ince');put(h_,(Lx,Ly),mnL,'giz');put(v,(Lx,Ly),mnL,'gor')
+    v,t,h_=view(s,(-1,0,0),(0,0,1),defl,hid,poly);mnL=np.array([S0[2],S0[1]]);v,t,h_=[[q for q in g] for g in(v,t,h_)];put(t,VL,mnL,'ince');put(h_,VL,mnL,'giz');put(v,VL,mnL,'gor');sil((SV[:,2],SV[:,1]),VL,mnL)
     showT=not(kind=='rev' and len([h for h in cyl if abs(h['d'][0])<.99])==0)
-    if showT:v,t,h_=view(s,(0,1,0),(1,0,0),defl,hid,poly);mnT=np.array([S0[0],-S1[2]]);put(t,(Tx,Ty),mnT,'ince');put(h_,(Tx,Ty),mnT,'giz');put(v,(Tx,Ty),mnT,'gor')
+    if showT:v,t,h_=view(s,(0,1,0),(1,0,0),defl,hid,poly);mnT=np.array([S0[0],-S1[2]]);put(t,VT,mnT,'ince');put(h_,VT,mnT,'giz');put(v,VT,mnT,'gor');sil((SV[:,0],-SV[:,2]),VT,mnT)
     if sec:
         xa=Lx+(cz-S0[2])*k;sh.line((xa,Ly-6),(xa,Ly+hh+6),'kes')
         for y in(Ly-6,Ly+hh+6):sh.line((xa,y),(xa-5,y),'olc');sh.arrow((xa-5,y),(-1,0));sh.text(xa-6,y+1,'A',3.2,'r',b=1)
@@ -233,6 +257,14 @@ def draw(no):
     q=np.array([1,1,1.])/3**.5;vi,ti,_=view(s,(q[0],q[1],q[2]),(1/2**.5,0,-1/2**.5),defl*1.6,False,True if nf>60 or poly else False)
     al=np.vstack(vi) if vi else np.zeros((1,2));i0,i1=al.min(0),al.max(0);ki=min(100/max(i1[0]-i0[0],1e-3),62/max(i1[1]-i0[1],1e-3));org=np.array([345,246])-(i0+i1)/2*ki
     for q in vi:sh.poly(q*ki+org,'ince')
+    try:
+        X_,Y_=(SV[:,0]-SV[:,2])/2**.5,(-SV[:,0]+2*SV[:,1]-SV[:,2])/6**.5;q_=np.column_stack([X_,Y_])[SF];a=(q_[:,1,0]-q_[:,0,0])*(q_[:,2,1]-q_[:,0,1])-(q_[:,2,0]-q_[:,0,0])*(q_[:,1,1]-q_[:,0,1])
+        B=unary_union([Polygon(t).buffer(.02,join_style=2) for t in q_[abs(a)>1e-4]]).simplify(.1/ki).boundary;Lu=unary_union([LineString(x) for x in vi if len(x)>1]).buffer(.6/ki)
+        if B.intersection(Lu).length<.95*B.length:
+            M=B.difference(Lu)
+            for g in getattr(M,'geoms',[M]):
+                if g.length*ki>.6:sh.poly(np.array(g.coords)*ki+org,'ince')
+    except Exception:pass
     # eksenler ve delikler
     H=[];ux=set()
     for h in sorted(ic,key=lambda h:(-abs(h['d'][2]),-abs(h['d'][1]),round(h['o3'][0],1),round(h['o3'][1],1))):
@@ -331,8 +363,8 @@ def draw(no):
     sh.line((x0+162,yb+16),(x0+162,yb+24),'ince')
     # 1. aci simgesi
     cx,cy=402,yb+4;sh.circ(cx+2,cy,2.6,'ince');sh.circ(cx+2,cy,1.3,'ince');sh.poly([(cx-9,cy-1.3),(cx-3,cy-2.6),(cx-3,cy+2.6),(cx-9,cy+1.3)],'ince',True)
-    return sh,dict(no=no,k=k,kind=kind,poly=bool(poly),D=D.round(2).tolist(),holes=len(rows),sec=bool(sec),V=V)
-FEAT={};NOTES={};FITS=[]
+    return sh,dict(no=no,k=k,kind=kind,poly=bool(poly),D=D.round(2).tolist(),holes=len(rows),sec=bool(sec),V=V,cov=COV)
+FEAT={};NOTES={};FITS=[];FORCE=False
 def init():
     global FEAT,NOTES,FITS
     FEAT=json.load(open(W+'features.json'));NOTES={r['no']:r.get('notes',{}) for r in json.load(open(W+'solids.json'))}
@@ -362,7 +394,19 @@ def one(no):
 if __name__=='__main__':
     for d in('pdf','dxf'):os.makedirs(W+d,exist_ok=True)
     L=sys.argv[1:] or [p['no'] for p in PT if p['t']=='İmalat'];init()
-    if len(L)<3:R=[one(x) for x in L]
-    else:
-        with Pool(2,maxtasksperchild=10) as Q:R=list(Q.imap(one,L))
+    import multiprocessing as mp
+    from concurrent.futures import ThreadPoolExecutor
+    def ch(n,p,q):
+        global FORCE;FORCE=p;q.put(one(n))
+    def guard(n):
+        fn=f'{W}pdf/{n}.pdf';js=f'{W}pdf/{n}.json'
+        if len(sys.argv)<2 and os.path.exists(js) and os.path.getmtime(js)>os.path.getmtime(f'{W}cad/{n}.brep'):return json.load(open(js))
+        for f in(False,True):
+            q=mp.get_context('fork').Queue();p=mp.get_context('fork').Process(target=ch,args=(n,f,q));p.start()
+            try:
+                r=q.get(timeout=45 if not f else 90);p.join()
+                if 'err' not in r:json.dump(r,open(js,'w'));return r
+            except Exception:r=dict(no=n,err='zaman asimi',dt=99);p.kill();p.join()
+        return r
+    with ThreadPoolExecutor(2) as Q:R=list(Q.map(guard,L))
     json.dump(R,open(W+('drawings.json' if len(sys.argv)<2 else 'dtest.json'),'w'));print(len(R),'resim, hata',[(r['no'],r['err']) for r in R if 'err' in r][:8]);print('yavas',sorted([(r['dt'],r['no']) for r in R])[-5:])

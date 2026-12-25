@@ -22,12 +22,34 @@ def rank(p):
     if p['t']=='İmalat' and all(o['op']=='rev' for o in p['g']) and len(p['g'])<=2 and p['m'] not in SOFT and p['m']!='ALD':return 2
     if p['t']=='Satın alma':return 3
     return 7 if p['m'] in SOFT else 5
+def pieces(p):
+    """B-rep ag vermezse ilkel govdelerin agini birlestir"""
+    from solid import ext as E_,rev as R_,loft as L_,prim as P_
+    fn={'ext':lambda o:E_(o,{}),'rev':lambda o:R_(o,{}),'loft':lambda o:L_(o,{},p['w']),'prim':lambda o:P_(o,{}),'tube':lambda o:mktube(o,{},p['w'])};R=None
+    def one(o):
+        s=trsf(fn[o['op']](o),o['M'])
+        for d in(.3,.1,.6):
+            x=man(*tess(s,d))
+            if x is not None:return x
+    for o in p['g']:
+        x=one(o)
+        if x is None:print('parca agi yok',p['n'],o['op']);continue
+        R=x if R is None else R+x
+    for o in p.get('c',[]):
+        x=one(o)
+        if x is not None:R=R-x
+    return R
 def meshes(i):
     p=PT[i];r=None
     try:
         for s in solids(load(p['no'])):
-            v,f=tess(s,.3);x=man(v,f)
+            for d in(.3,.12,.6,.05,1.2):
+                BRepTools.Clean_s(s);x=man(*tess(s,d))
+                if x is not None and abs(x.volume()/max(vol(s),1e-6)-1)<.05:break
+                x=None
+            if x is None:print('ag sorunu',p['no'],p['n'],round(vol(s)),flush=True)
             if x is not None:r=x if r is None else r+x
+        if ST=='raw' and abs((r.volume() if r else 0)/sum(vol(q) for q in solids(load(p['no'])))-1)>.05:r=pieces(p) or r
         if r is None:return i,None
         m=r.to_mesh();return i,(np.array(m.vert_properties)[:,:3],np.array(m.tri_verts))
     except Exception as e:return i,None
@@ -126,6 +148,7 @@ def main():
         if k=='b':shank.setdefault((g,jg),[]).append(h)
         elif k!='n' and PT[g]['g'] and all(o['op']=='tube' for o in PT[g]['g']) and not PT[g]['key']:mode='tube'
         soft=rank(PT[h])>=7
+        if not soft and PT[g]['m'] in('EPDM','NR','PU') and k not in('r','s'):continue
         if not soft and k not in('b','n','r','s','c') and not(rank(PT[g])<=2 or all(o['op']=='rev' for o in PT[g]['g'])):RES.append([h,g,round(v)]);continue
         J[h].append([g,jg,v,mode])
     # civata: uca en yakin ana parca disli, digerleri gecis
