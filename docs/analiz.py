@@ -21,7 +21,7 @@ t=np.array(K['tablo'],float);fig,ax=plt.subplots(1,2,figsize=(9,3.2),dpi=140)
 ax[0].plot(t[:,0],t[:,2],color='#0d5c63',lw=2);ax[0].set_ylabel('Kaldıraç oranı (teker / amortisör)');ax[1].plot(t[:,0],t[:,3],color='#c97a10',lw=2);ax[1].set_ylabel('Yay kuvveti, tekerde (N)')
 for a in ax:a.set_xlabel('Teker hareketi (mm)');a.spines[['top','right']].set_visible(0);a.grid(alpha=.25)
 fig.tight_layout();fig.savefig('work/fig/kin.png');plt.close(fig);G+=img('work/fig/kin.png',165)
-G+=[h2('Hareket boşluğu taraması'),P('Direksiyon ±36°, ön strok 0–160 mm ve arka teker −90/+160 mm konumlarında tüm katı parçalar birbirine karşı kesiştirildi. Kablo ve hortumlar esnek olduğu için hariç tutuldu; 5 mm³ üstü temas kalmadı. Dayama yaklaşık 36°’de devreye girer.'),h1('5. Şasi ve arka şasi')]
+G+=[h2('Hareket boşluğu taraması'),P('Direksiyon ±36°, ön strok 0–160 mm ve arka teker −90/+160 mm konumlarında hareketli gruplar sabit parçalara karşı kesiştirildi. İstenmeyen temas bulunmadı. Kablo ve hortumlar, zincir, motorun iç parçaları ve ağı kurulamayan sol karter bu taramanın dışındadır; bunların boşluğu ilk montajda ölçülmelidir. Dayama yaklaşık 36°’de devreye girer.'),h1('5. Şasi ve arka şasi')]
 Nn=np.array(SA['N']);cm=plt.cm.turbo;fig,axs=plt.subplots(1,len(SA['S']),figsize=(11,3.4),dpi=140)
 for a,(l,s) in zip(axs,SA['S'].items()):
     for i,j,n in SA['EL']:
